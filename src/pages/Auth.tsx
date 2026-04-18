@@ -60,7 +60,10 @@ const Auth = () => {
           email: fd.get("email"),
           password: fd.get("password"),
         });
-        const { error } = await supabase.auth.signInWithPassword(data);
+        const { error } = await supabase.auth.signInWithPassword({
+          email: data.email,
+          password: data.password,
+        });
         if (error) throw error;
         toast.success("התחברת בהצלחה");
       }
