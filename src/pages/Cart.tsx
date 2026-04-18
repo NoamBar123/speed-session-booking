@@ -3,33 +3,56 @@ import { useState } from "react";
 import { Trash2, ShoppingCart, ArrowLeft, Loader2 } from "lucide-react";
 import { format, parse } from "date-fns";
 import { he } from "date-fns/locale";
+import { z } from "zod";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+
+const guestSchema = z.object({
+  guest_name: z.string().trim().min(2, "שם מלא קצר מדי").max(100),
+  guest_phone: z.string().trim().min(9, "טלפון לא תקין").max(20),
+  guest_email: z.string().trim().email("אימייל לא תקין").max(255).optional().or(z.literal("")),
+});
 
 const Cart = () => {
   const { items, remove, clear, total } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [guest, setGuest] = useState({ guest_name: "", guest_phone: "", guest_email: "" });
 
   const checkout = async () => {
-    if (!user) {
-      toast.error("יש להתחבר כדי להשלים את ההזמנה");
-      navigate("/auth?redirect=/cart");
-      return;
-    }
     if (items.length === 0) return;
+
+    let guestData: { guest_name: string; guest_phone: string; guest_email: string | null } | null = null;
+
+    if (!user) {
+      try {
+        const parsed = guestSchema.parse(guest);
+        guestData = {
+          guest_name: parsed.guest_name,
+          guest_phone: parsed.guest_phone,
+          guest_email: parsed.guest_email || null,
+        };
+      } catch (err: any) {
+        toast.error(err?.errors?.[0]?.message || "אנא מלאו פרטי קשר");
+        return;
+      }
+    }
+
     setSubmitting(true);
     const rows = items.map((i) => ({
-      user_id: user.id,
+      user_id: user?.id ?? null,
       session_date: i.date,
       session_time: i.time,
       price_ils: i.price,
+      ...(guestData ?? {}),
     }));
     const { error } = await supabase.from("bookings").insert(rows);
     setSubmitting(false);
@@ -44,7 +67,7 @@ const Cart = () => {
     }
     clear();
     toast.success("ההזמנה אושרה! נתראה במסלול 🏁");
-    navigate("/account");
+    navigate(user ? "/account" : "/");
   };
 
   return (
@@ -105,6 +128,51 @@ const Cart = () => {
               })}
             </div>
 
+            {!user && (
+              <div className="bg-card border border-border p-6 mb-6 space-y-4">
+                <div>
+                  <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-1">
+                    // פרטי קשר
+                  </div>
+                  <h2 className="font-display text-2xl uppercase">השלימו פרטים</h2>
+                  <p className="text-xs text-muted-foreground mt-1 font-racing uppercase tracking-wider">
+                    אין צורך בהרשמה — נחזור אליכם לאישור
+                  </p>
+                </div>
+                <div>
+                  <Label htmlFor="guest_name">שם מלא *</Label>
+                  <Input
+                    id="guest_name"
+                    value={guest.guest_name}
+                    onChange={(e) => setGuest({ ...guest, guest_name: e.target.value })}
+                    maxLength={100}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="guest_phone">טלפון *</Label>
+                  <Input
+                    id="guest_phone"
+                    type="tel"
+                    value={guest.guest_phone}
+                    onChange={(e) => setGuest({ ...guest, guest_phone: e.target.value })}
+                    maxLength={20}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="guest_email">אימייל (אופציונלי)</Label>
+                  <Input
+                    id="guest_email"
+                    type="email"
+                    value={guest.guest_email}
+                    onChange={(e) => setGuest({ ...guest, guest_email: e.target.value })}
+                    maxLength={255}
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="bg-card border-2 border-primary p-6 shadow-red">
               <div className="flex items-center justify-between mb-4">
                 <span className="font-racing uppercase tracking-wider text-muted-foreground">
@@ -120,10 +188,10 @@ const Cart = () => {
                 onClick={checkout}
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {user ? "אשר הזמנה" : "התחבר והשלם הזמנה"}
+                אשר הזמנה
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3 font-racing uppercase tracking-wider">
-                התשלום יתבצע במקום בהגעה
+                התשלום יתבצע במקום בהגעה · 054-893-8266
               </p>
             </div>
           </>
