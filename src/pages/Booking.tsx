@@ -42,24 +42,28 @@ const Booking = () => {
 
   useEffect(() => {
     setLoading(true);
-    supabase
-      .from("bookings")
-      .select("session_date, session_time, station_type")
-      .eq("session_date", dateKey)
-      .in("payment_status", ["pending", "paid"])
-      .then(({ data, error }) => {
-        if (error) {
-          console.error(error);
-        } else {
-          const counts = new Map<string, number>();
-          (data ?? []).forEach((r: any) => {
-            const key = `${r.session_date}_${(r.session_time as string).slice(0, 5)}_${r.station_type}`;
-            counts.set(key, (counts.get(key) ?? 0) + 1);
-          });
-          setTakenCounts(counts);
-        }
-        setLoading(false);
-      });
+    let cancelled = false;
+    (async () => {
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/availability?date=${dateKey}`;
+      try {
+        const resp = await fetch(url, {
+          headers: {
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+        });
+        const json = await resp.json();
+        if (cancelled) return;
+        const counts = new Map<string, number>(Object.entries((json.counts ?? {}) as Record<string, number>));
+        setTakenCounts(counts);
+      } catch (e) {
+        console.error("availability fetch failed", e);
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [dateKey]);
 
   return (
