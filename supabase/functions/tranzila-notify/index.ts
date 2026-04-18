@@ -1,7 +1,6 @@
-// Tranzila notify_url webhook handler
-// Tranzila sends a POST with form-encoded fields after successful payment.
-// We verify the response code and update all bookings tied to this checkout_id.
-// Docs: https://docs.tranzila.com/v1/docs/transaction-notification
+// Tranzila notify_url webhook handler.
+// On successful payment (Response=000), create the actual bookings from the pending_checkouts row.
+// This guarantees a slot is only "taken" after a confirmed charge.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
@@ -21,7 +20,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Tranzila sends application/x-www-form-urlencoded
     const contentType = req.headers.get("content-type") ?? "";
     let params: Record<string, string> = {};
 
@@ -32,14 +30,12 @@ Deno.serve(async (req) => {
     } else if (contentType.includes("application/json")) {
       params = await req.json();
     } else {
-      // Fallback: try query string
       const url = new URL(req.url);
       url.searchParams.forEach((v, k) => (params[k] = v));
     }
 
     console.log("[tranzila-notify] received:", JSON.stringify(params));
 
-    // Tranzila success indicator: Response == "000"
     const responseCode = params["Response"] ?? params["response"] ?? "";
     const checkoutId = params["checkout_id"] ?? params["udf1"] ?? "";
 
@@ -53,33 +49,83 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    if (responseCode === "000") {
-      const confirmationCode = params["ConfirmationCode"] ?? params["confirmationcode"] ?? null;
-      const { error } = await supabase
-        .from("bookings")
-        .update({
-          payment_status: "paid",
-          stripe_session_id: confirmationCode, // reuse this column for Tranzila confirmation
-        })
-        .eq("checkout_id", checkoutId);
+    // Look up the pending checkout payload
+    const { data: pending, error: fetchErr } = await supabase
+      .from("pending_checkouts")
+      .select("*")
+      .eq("checkout_id", checkoutId)
+      .maybeSingle();
 
-      if (error) {
-        console.error("[tranzila-notify] db update error:", error);
-        return new Response("db error", { status: 500, headers: corsHeaders });
-      }
-
-      console.log(`[tranzila-notify] marked checkout_id=${checkoutId} as paid`);
-      return new Response("OK", { status: 200, headers: corsHeaders });
-    } else {
-      // Payment failed/declined — mark as failed
-      await supabase
-        .from("bookings")
-        .update({ payment_status: "failed" })
-        .eq("checkout_id", checkoutId);
-
-      console.log(`[tranzila-notify] payment failed for checkout_id=${checkoutId}, code=${responseCode}`);
+    if (fetchErr) {
+      console.error("[tranzila-notify] pending lookup error:", fetchErr);
+      return new Response("db error", { status: 500, headers: corsHeaders });
+    }
+    if (!pending) {
+      console.error(`[tranzila-notify] no pending checkout for ${checkoutId}`);
+      // Acknowledge so Tranzila doesn't retry forever
       return new Response("OK", { status: 200, headers: corsHeaders });
     }
+
+    if (responseCode !== "000") {
+      // Payment failed/declined — mark pending as failed, do not create bookings
+      await supabase
+        .from("pending_checkouts")
+        .update({ status: "failed" })
+        .eq("checkout_id", checkoutId);
+      console.log(`[tranzila-notify] payment failed for ${checkoutId}, code=${responseCode}`);
+      return new Response("OK", { status: 200, headers: corsHeaders });
+    }
+
+    // Idempotency: if bookings already exist for this checkout, skip
+    const { count: existing } = await supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("checkout_id", checkoutId);
+
+    if ((existing ?? 0) > 0) {
+      console.log(`[tranzila-notify] bookings already created for ${checkoutId}`);
+      return new Response("OK", { status: 200, headers: corsHeaders });
+    }
+
+    const confirmationCode =
+      params["ConfirmationCode"] ?? params["confirmationcode"] ?? null;
+
+    const items = (pending.items as Array<{
+      date: string;
+      time: string;
+      stationType: string;
+      price: number;
+      station_index: number;
+    }>) ?? [];
+
+    const rows = items.map((it) => ({
+      user_id: pending.user_id,
+      session_date: it.date,
+      session_time: it.time,
+      station_type: it.stationType,
+      station_index: it.station_index,
+      price_ils: it.price,
+      payment_status: "paid",
+      checkout_id: checkoutId,
+      stripe_session_id: confirmationCode,
+      guest_name: pending.guest_name,
+      guest_phone: pending.guest_phone,
+      guest_email: pending.guest_email,
+    }));
+
+    const { error: insertErr } = await supabase.from("bookings").insert(rows);
+    if (insertErr) {
+      console.error("[tranzila-notify] booking insert error:", insertErr);
+      return new Response("db error", { status: 500, headers: corsHeaders });
+    }
+
+    await supabase
+      .from("pending_checkouts")
+      .update({ status: "completed" })
+      .eq("checkout_id", checkoutId);
+
+    console.log(`[tranzila-notify] created ${rows.length} bookings for ${checkoutId}`);
+    return new Response("OK", { status: 200, headers: corsHeaders });
   } catch (e) {
     console.error("[tranzila-notify] error:", e);
     return new Response("error", { status: 500, headers: corsHeaders });
