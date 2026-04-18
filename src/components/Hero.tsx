@@ -32,13 +32,15 @@ const Hero = () => {
             </span>
           </div>
 
-          <img
-            src={drsLogoWide}
-            alt="DRS Drive & Ride Simulation"
-            width={520}
-            height={180}
-            className="w-full max-w-md mb-6 animate-fade-up"
-          />
+          <div className="inline-block bg-white rounded-lg p-4 mb-6 animate-fade-up shadow-card">
+            <img
+              src={drsLogoWide}
+              alt="DRS Drive & Ride Simulation"
+              width={520}
+              height={180}
+              className="w-full max-w-xs"
+            />
+          </div>
 
           <h1 className="font-display text-4xl md:text-6xl lg:text-7xl uppercase leading-[0.9] mb-6 animate-fade-up [animation-delay:50ms]">
             מרכז <br />
