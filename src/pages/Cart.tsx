@@ -159,12 +159,24 @@ const Cart = () => {
         ) : (
           <>
             <div className="space-y-2 mb-8">
-              {items.map((i) => {
+              {Object.values(
+                items.reduce<Record<string, { items: typeof items; count: number }>>(
+                  (acc, it) => {
+                    if (!acc[it.slotKey]) acc[it.slotKey] = { items: [], count: 0 };
+                    acc[it.slotKey].items.push(it);
+                    acc[it.slotKey].count += 1;
+                    return acc;
+                  },
+                  {}
+                )
+              ).map(({ items: groupItems, count }) => {
+                const i = groupItems[0];
                 const dt = parse(i.date, "yyyy-MM-dd", new Date());
                 const meta = STATION_META[i.stationType];
+                const groupTotal = i.price * count;
                 return (
                   <div
-                    key={i.id}
+                    key={i.slotKey}
                     className="flex items-center justify-between p-4 bg-card border border-border hover:border-primary/40 transition-colors"
                   >
                     <div>
@@ -172,15 +184,15 @@ const Cart = () => {
                         {format(dt, "EEEE, d בMMM", { locale: he })} · {i.time}
                       </div>
                       <div className="text-xs font-racing uppercase tracking-wider text-muted-foreground">
-                        {meta.emoji} סשן 30 דקות · עמדת {meta.label}
+                        {meta.emoji} {count} עמדת {meta.label} · 30 דקות
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <div className="font-display text-xl text-gradient">{i.price} ₪</div>
+                      <div className="font-display text-xl text-gradient">{groupTotal} ₪</div>
                       <Button
                         variant="ghostDark"
                         size="icon"
-                        onClick={() => remove(i.id)}
+                        onClick={() => groupItems.forEach((g) => remove(g.id))}
                         aria-label="הסר"
                       >
                         <Trash2 className="h-4 w-4" />
