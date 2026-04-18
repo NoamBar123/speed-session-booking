@@ -248,7 +248,7 @@ const Cart = () => {
                 שלם {total} ₪
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3 font-racing uppercase tracking-wider">
-                סליקה מאובטחת · טרנזילה
+                סליקה מאובטחת SSL
               </p>
             </div>
           </>
