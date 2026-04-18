@@ -33,6 +33,8 @@ const Cart = () => {
     phone: string;
     email?: string;
     amount: number;
+    items: Array<{ date: string; time: string; stationType: string; price: number }>;
+    userId: string | null;
   } | null>(null);
 
   const startCheckout = async () => {
