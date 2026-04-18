@@ -21,10 +21,14 @@ export type Database = {
           guest_name: string | null
           guest_phone: string | null
           id: string
+          payment_status: string
           price_ils: number
           session_date: string
           session_time: string
+          station_index: number
+          station_type: string
           status: string
+          stripe_session_id: string | null
           user_id: string | null
         }
         Insert: {
@@ -33,10 +37,14 @@ export type Database = {
           guest_name?: string | null
           guest_phone?: string | null
           id?: string
+          payment_status?: string
           price_ils?: number
           session_date: string
           session_time: string
+          station_index?: number
+          station_type?: string
           status?: string
+          stripe_session_id?: string | null
           user_id?: string | null
         }
         Update: {
@@ -45,10 +53,14 @@ export type Database = {
           guest_name?: string | null
           guest_phone?: string | null
           id?: string
+          payment_status?: string
           price_ils?: number
           session_date?: string
           session_time?: string
+          station_index?: number
+          station_type?: string
           status?: string
+          stripe_session_id?: string | null
           user_id?: string | null
         }
         Relationships: []
