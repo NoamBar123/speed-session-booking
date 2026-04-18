@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       bookings: {
         Row: {
+          checkout_id: string | null
           created_at: string
           guest_email: string | null
           guest_name: string | null
@@ -32,6 +33,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          checkout_id?: string | null
           created_at?: string
           guest_email?: string | null
           guest_name?: string | null
@@ -48,6 +50,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          checkout_id?: string | null
           created_at?: string
           guest_email?: string | null
           guest_name?: string | null
