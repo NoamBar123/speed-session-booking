@@ -1,0 +1,83 @@
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import heroImg from "@/assets/hero-sim.jpg";
+import { Zap, Trophy, Clock } from "lucide-react";
+
+const Hero = () => {
+  return (
+    <section className="relative overflow-hidden">
+      {/* Background */}
+      <div className="absolute inset-0">
+        <img
+          src={heroImg}
+          alt="קוקפיט סימולטור נהיגה DRS Israel"
+          width={1920}
+          height={1080}
+          className="h-full w-full object-cover opacity-50"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/40" />
+        <div className="absolute inset-0 bg-gradient-to-l from-background/80 via-transparent to-background/40" />
+      </div>
+
+      {/* Speed streak */}
+      <div className="pointer-events-none absolute top-1/2 right-0 h-px w-1/3 bg-gradient-to-l from-primary to-transparent animate-streak" />
+
+      <div className="container relative py-20 md:py-32 lg:py-40">
+        <div className="max-w-3xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 mb-6 bg-primary/10 border border-primary/30 backdrop-blur-sm">
+            <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+            <span className="text-xs font-racing uppercase tracking-[0.2em] text-primary">
+              חי עכשיו · בית יהושע
+            </span>
+          </div>
+
+          <h1 className="font-display text-5xl md:text-7xl lg:text-8xl uppercase leading-[0.9] mb-6 animate-fade-up">
+            תרגישו את <br />
+            <span className="text-gradient">המסלול</span>
+          </h1>
+
+          <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl font-racing animate-fade-up [animation-delay:100ms]">
+            סימולטורי נהיגה ברמה מקצועית. F1, GT, Rally — כל מסלול בעולם, מ-100 ₪ לחצי שעה.
+            הזמינו אונליין עכשיו.
+          </p>
+
+          <div className="flex flex-wrap gap-3 animate-fade-up [animation-delay:200ms]">
+            <Link to="/book">
+              <Button variant="racing" size="xl">
+                <Zap className="h-5 w-5" />
+                הזמן סשן
+              </Button>
+            </Link>
+            <a href="#about">
+              <Button variant="racing-outline" size="xl">
+                למידע נוסף
+              </Button>
+            </a>
+          </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-4 md:gap-8 mt-14 max-w-2xl animate-fade-up [animation-delay:300ms]">
+            {[
+              { icon: Trophy, num: "4.9", label: "דירוג גוגל" },
+              { icon: Clock, num: "30", label: "דקות בסשן" },
+              { icon: Zap, num: "100₪", label: "החל מ-" },
+            ].map(({ icon: Icon, num, label }) => (
+              <div
+                key={label}
+                className="border-r-2 border-primary/40 pr-4 first:border-r-0 first:pr-0 md:border-r-2"
+              >
+                <Icon className="h-5 w-5 text-primary mb-2" />
+                <div className="font-display text-2xl md:text-4xl">{num}</div>
+                <div className="text-xs font-racing uppercase tracking-wider text-muted-foreground">
+                  {label}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Hero;
