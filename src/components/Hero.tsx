@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import heroImg from "@/assets/hero-sim.jpg";
+import drsLogoWide from "@/assets/drs-logo-wide.jpg";
 import { Zap, Trophy, Clock } from "lucide-react";
 
 const Hero = () => {
@@ -31,7 +32,15 @@ const Hero = () => {
             </span>
           </div>
 
-          <h1 className="font-display text-5xl md:text-7xl lg:text-8xl uppercase leading-[0.9] mb-6 animate-fade-up">
+          <img
+            src={drsLogoWide}
+            alt="DRS Drive & Ride Simulation"
+            width={520}
+            height={180}
+            className="w-full max-w-md mb-6 mix-blend-screen invert opacity-95 animate-fade-up"
+          />
+
+          <h1 className="font-display text-4xl md:text-6xl lg:text-7xl uppercase leading-[0.9] mb-6 animate-fade-up [animation-delay:50ms]">
             מרכז <br />
             <span className="text-gradient">הסימולטורים</span>
           </h1>
