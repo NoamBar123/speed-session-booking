@@ -1,14 +1,18 @@
-import g1 from "@/assets/gallery-1.jpg";
-import g2 from "@/assets/gallery-2.jpg";
-import g3 from "@/assets/gallery-3.jpg";
-import heroImg from "@/assets/hero-sim.jpg";
+import drs1 from "@/assets/gallery/drs-1.webp";
+import drs2 from "@/assets/gallery/drs-2.webp";
+import drs3 from "@/assets/gallery/drs-3.webp";
+import drs4 from "@/assets/gallery/drs-4.webp";
+import drs5 from "@/assets/gallery/drs-5.webp";
+import drsHero from "@/assets/gallery/drs-hero.jpg";
 
 const Gallery = () => {
   const images = [
-    { src: heroImg, alt: "קוקפיט סימולטור F1", span: "md:col-span-2 md:row-span-2" },
-    { src: g1, alt: "הגה מירוץ מקצועי", span: "" },
-    { src: g2, alt: "אולם הסימולטורים בלילה", span: "" },
-    { src: g3, alt: "נהיגה במסלול נורבורגרינג", span: "md:col-span-2" },
+    { src: drsHero, alt: "קוקפיט סימולטור F1 במתחם DRS", span: "md:col-span-2 md:row-span-2" },
+    { src: drs3, alt: "סשן נהיגה במתחם DRS", span: "" },
+    { src: drs2, alt: "סשן F1 vs GT במתחם DRS", span: "" },
+    { src: drs5, alt: "פגישות חברים ונהיגה ב-DRS", span: "md:col-span-2" },
+    { src: drs4, alt: "חבילה ל-3 חברים ומעלה", span: "" },
+    { src: drs1, alt: "ימי גיבוש ואירועים ב-DRS", span: "" },
   ];
 
   return (
