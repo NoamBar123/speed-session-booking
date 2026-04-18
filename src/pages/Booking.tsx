@@ -5,16 +5,16 @@ import { Calendar as CalendarIcon, ShoppingCart, Check, Lock } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { useCart } from "@/contexts/CartContext";
+import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { Link } from "react-router-dom";
 
 const SESSION_PRICE = 100;
+const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
 
 // Build slot list for a given date. Saturday (6) = 12:00–22:00, others 17:00–22:00. 30min slots, last slot ends 22:00.
 const slotsForDate = (date: Date): string[] => {
-  const day = date.getDay(); // 0=Sun..6=Sat
+  const day = date.getDay();
   const startHour = day === 6 ? 12 : 17;
   const endHour = 22;
   const slots: string[] = [];
@@ -28,7 +28,9 @@ const slotsForDate = (date: Date): string[] => {
 const Booking = () => {
   const { add, remove, has, items, total } = useCart();
   const [selectedDate, setSelectedDate] = useState<Date>(startOfDay(new Date()));
-  const [taken, setTaken] = useState<Set<string>>(new Set());
+  const [stationType, setStationType] = useState<StationType>("formula");
+  // Map: `${date}_${time}_${stationType}` -> count of bookings
+  const [takenCounts, setTakenCounts] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(false);
 
   const days = useMemo(
@@ -38,22 +40,25 @@ const Booking = () => {
 
   const dateKey = format(selectedDate, "yyyy-MM-dd");
   const slots = slotsForDate(selectedDate);
+  const stationCount = STATION_META[stationType].count;
 
   useEffect(() => {
     setLoading(true);
     supabase
       .from("bookings")
-      .select("session_date, session_time")
+      .select("session_date, session_time, station_type")
       .eq("session_date", dateKey)
+      .in("payment_status", ["pending", "paid"])
       .then(({ data, error }) => {
         if (error) {
           console.error(error);
         } else {
-          setTaken(
-            new Set(
-              (data ?? []).map((r: any) => `${r.session_date}_${(r.session_time as string).slice(0, 5)}`)
-            )
-          );
+          const counts = new Map<string, number>();
+          (data ?? []).forEach((r: any) => {
+            const key = `${r.session_date}_${(r.session_time as string).slice(0, 5)}_${r.station_type}`;
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+          });
+          setTakenCounts(counts);
         }
         setLoading(false);
       });
@@ -68,14 +73,46 @@ const Booking = () => {
             // הזמנת סשן
           </div>
           <h1 className="font-display text-4xl md:text-5xl uppercase">
-            בחר <span className="text-gradient">תאריך ושעה</span>
+            בחר <span className="text-gradient">עמדה, תאריך ושעה</span>
           </h1>
           <p className="text-muted-foreground mt-2">
-            כל סשן הוא 30 דקות · {SESSION_PRICE} ₪ לסשן · ניתן לבחור מספר סשנים ברצף.
+            כל סשן הוא 30 דקות · {SESSION_PRICE} ₪ לסשן · 8 עמדות במתחם.
           </p>
           <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
-            ✓ ללא צורך בהרשמה — רק שם וטלפון בסיום
+            ✓ ללא צורך בהרשמה — תשלום מאובטח אונליין
           </p>
+        </div>
+
+        {/* Station type picker */}
+        <div className="mb-8">
+          <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
+            סוג עמדה
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {STATION_TYPES.map((st) => {
+              const meta = STATION_META[st];
+              const active = stationType === st;
+              return (
+                <button
+                  key={st}
+                  onClick={() => setStationType(st)}
+                  className={`p-4 border-2 transition-all text-center ${
+                    active
+                      ? "bg-gradient-red border-primary text-primary-foreground shadow-red"
+                      : "bg-card border-border hover:border-primary/60"
+                  }`}
+                >
+                  <div className="text-2xl mb-1">{meta.emoji}</div>
+                  <div className="font-display text-base sm:text-lg uppercase leading-tight">
+                    {meta.label}
+                  </div>
+                  <div className="text-[10px] font-racing uppercase tracking-widest opacity-80 mt-1">
+                    {meta.count} עמדות
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Date picker */}
@@ -119,7 +156,7 @@ const Booking = () => {
         {/* Slots */}
         <div className="mb-10">
           <div className="flex items-center justify-between mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
-            <span>סשנים זמינים</span>
+            <span>סשנים זמינים · {STATION_META[stationType].label}</span>
             <span className="text-xs">
               {selectedDate.getDay() === 6 ? "12:00 – 22:00" : "17:00 – 22:00"}
             </span>
@@ -129,31 +166,50 @@ const Booking = () => {
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
               {slots.map((time) => {
-                const id = `${dateKey}_${time}`;
-                const isTaken = taken.has(id);
-                const inCart = has(id);
+                const cartId = `${dateKey}_${time}_${stationType}`;
+                const slotKey = `${dateKey}_${time}_${stationType}`;
+                const usedDb = takenCounts.get(slotKey) ?? 0;
+                const usedCart = items.filter(
+                  (i) => i.date === dateKey && i.time === time && i.stationType === stationType
+                ).length;
+                const totalUsed = usedDb + usedCart;
+                const isFull = totalUsed >= stationCount;
+                const inCart = has(cartId);
+                const remaining = stationCount - totalUsed;
+
                 return (
                   <button
                     key={time}
-                    disabled={isTaken}
+                    disabled={isFull && !inCart}
                     onClick={() =>
                       inCart
-                        ? remove(id)
-                        : add({ id, date: dateKey, time, price: SESSION_PRICE })
+                        ? remove(cartId)
+                        : add({
+                            id: cartId,
+                            date: dateKey,
+                            time,
+                            stationType,
+                            price: SESSION_PRICE,
+                          })
                     }
                     className={`relative p-3 font-racing font-semibold border-2 transition-all ${
-                      isTaken
+                      isFull && !inCart
                         ? "bg-muted border-border text-muted-foreground cursor-not-allowed line-through"
                         : inCart
                           ? "bg-primary border-primary text-primary-foreground shadow-red"
                           : "bg-card border-border hover:border-primary hover:-translate-y-0.5"
                     }`}
                   >
-                    {isTaken && <Lock className="absolute top-1 right-1 h-3 w-3" />}
-                    {inCart && !isTaken && (
+                    {isFull && !inCart && <Lock className="absolute top-1 right-1 h-3 w-3" />}
+                    {inCart && (
                       <Check className="absolute top-1 right-1 h-3 w-3" />
                     )}
                     {time}
+                    {!isFull && !inCart && remaining < stationCount && (
+                      <div className="text-[9px] opacity-70 mt-0.5">
+                        נותרו {remaining}
+                      </div>
+                    )}
                   </button>
                 );
               })}
