@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format, addDays, startOfDay } from "date-fns";
 import { he } from "date-fns/locale";
-import { Calendar as CalendarIcon, ShoppingCart, Check, Lock } from "lucide-react";
+import { Calendar as CalendarIcon, ShoppingCart, Lock, Plus, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -12,7 +12,6 @@ import { Link } from "react-router-dom";
 const SESSION_PRICE = 100;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
 
-// Build slot list for a given date. Saturday (6) = 12:00–22:00, others 17:00–22:00. 30min slots, last slot ends 22:00.
 const slotsForDate = (date: Date): string[] => {
   const day = date.getDay();
   const startHour = day === 6 ? 12 : 17;
@@ -26,10 +25,9 @@ const slotsForDate = (date: Date): string[] => {
 };
 
 const Booking = () => {
-  const { add, remove, has, items, total } = useCart();
+  const { addOne, removeOne, countForSlot, items, total } = useCart();
   const [selectedDate, setSelectedDate] = useState<Date>(startOfDay(new Date()));
   const [stationType, setStationType] = useState<StationType>("formula");
-  // Map: `${date}_${time}_${stationType}` -> count of bookings
   const [takenCounts, setTakenCounts] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(false);
 
@@ -79,7 +77,7 @@ const Booking = () => {
             כל סשן הוא 30 דקות · {SESSION_PRICE} ₪ לסשן · 8 עמדות במתחם.
           </p>
           <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
-            ✓ ללא צורך בהרשמה — תשלום מאובטח אונליין
+            ✓ ניתן להזמין מספר עמדות לאותה שעה · תשלום מאובטח
           </p>
         </div>
 
@@ -164,53 +162,85 @@ const Booking = () => {
           {loading ? (
             <div className="text-muted-foreground">טוען זמינות...</div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
               {slots.map((time) => {
-                const cartId = `${dateKey}_${time}_${stationType}`;
                 const slotKey = `${dateKey}_${time}_${stationType}`;
                 const usedDb = takenCounts.get(slotKey) ?? 0;
-                const usedCart = items.filter(
-                  (i) => i.date === dateKey && i.time === time && i.stationType === stationType
-                ).length;
-                const totalUsed = usedDb + usedCart;
-                const isFull = totalUsed >= stationCount;
-                const inCart = has(cartId);
+                const inCart = countForSlot(slotKey);
+                const totalUsed = usedDb + inCart;
                 const remaining = stationCount - totalUsed;
+                const isFull = remaining <= 0 && inCart === 0;
 
                 return (
-                  <button
+                  <div
                     key={time}
-                    disabled={isFull && !inCart}
-                    onClick={() =>
-                      inCart
-                        ? remove(cartId)
-                        : add({
-                            id: cartId,
-                            date: dateKey,
-                            time,
-                            stationType,
-                            price: SESSION_PRICE,
-                          })
-                    }
-                    className={`relative p-3 font-racing font-semibold border-2 transition-all ${
-                      isFull && !inCart
-                        ? "bg-muted border-border text-muted-foreground cursor-not-allowed line-through"
-                        : inCart
-                          ? "bg-primary border-primary text-primary-foreground shadow-red"
-                          : "bg-card border-border hover:border-primary hover:-translate-y-0.5"
+                    className={`relative p-3 border-2 transition-all ${
+                      isFull
+                        ? "bg-muted border-border text-muted-foreground"
+                        : inCart > 0
+                          ? "bg-card border-primary shadow-red"
+                          : "bg-card border-border hover:border-primary/60"
                     }`}
                   >
-                    {isFull && !inCart && <Lock className="absolute top-1 right-1 h-3 w-3" />}
-                    {inCart && (
-                      <Check className="absolute top-1 right-1 h-3 w-3" />
-                    )}
-                    {time}
-                    {!isFull && !inCart && remaining < stationCount && (
-                      <div className="text-[9px] opacity-70 mt-0.5">
-                        נותרו {remaining}
+                    {isFull && <Lock className="absolute top-1.5 right-1.5 h-3 w-3" />}
+                    <div className="flex items-center justify-between mb-2">
+                      <div
+                        className={`font-racing font-semibold text-base ${
+                          isFull ? "line-through" : ""
+                        }`}
+                      >
+                        {time}
+                      </div>
+                      {inCart > 0 && (
+                        <div className="text-[10px] font-racing uppercase tracking-wider text-primary">
+                          ×{inCart}
+                        </div>
+                      )}
+                    </div>
+
+                    {isFull ? (
+                      <div className="text-[10px] font-racing uppercase tracking-wider text-muted-foreground">
+                        מלא
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-1">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghostDark"
+                          className="h-7 w-7 shrink-0"
+                          disabled={inCart === 0}
+                          onClick={() => removeOne(slotKey)}
+                          aria-label="הסר עמדה"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </Button>
+                        <div className="text-[10px] text-center font-racing uppercase tracking-wider text-muted-foreground flex-1">
+                          {remaining > 0
+                            ? `נותרו ${remaining}/${stationCount}`
+                            : "הוספת מקס׳"}
+                        </div>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="racing"
+                          className="h-7 w-7 shrink-0"
+                          disabled={remaining <= 0}
+                          onClick={() =>
+                            addOne({
+                              date: dateKey,
+                              time,
+                              stationType,
+                              price: SESSION_PRICE,
+                            })
+                          }
+                          aria-label="הוסף עמדה"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -227,7 +257,7 @@ const Booking = () => {
                     בסל
                   </div>
                   <div className="font-display text-xl">
-                    {items.length} סשן · <span className="text-gradient">{total} ₪</span>
+                    {items.length} עמדות · <span className="text-gradient">{total} ₪</span>
                   </div>
                 </div>
                 <Link to="/cart">
