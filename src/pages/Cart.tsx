@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Trash2, ShoppingCart, ArrowLeft, Loader2 } from "lucide-react";
+import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard } from "lucide-react";
 import { format, parse } from "date-fns";
 import { he } from "date-fns/locale";
 import { z } from "zod";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import TranzilaCheckout from "@/components/TranzilaCheckout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
