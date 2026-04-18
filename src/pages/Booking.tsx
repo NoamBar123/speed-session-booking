@@ -9,7 +9,7 @@ import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 
-const SESSION_PRICE = 100;
+const SESSION_PRICE = 1;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
 
 const slotsForDate = (date: Date): string[] => {
