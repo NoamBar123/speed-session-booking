@@ -73,36 +73,15 @@ const Cart = () => {
 
     const checkoutId = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
-    const stationIndexByKey = new Map<string, number>();
-    const rows: any[] = [];
-    for (const i of items) {
-      const used = stationIndexByKey.get(i.slotKey) ?? 0;
-      const station_index = used + 1;
-      stationIndexByKey.set(i.slotKey, station_index);
-      rows.push({
-        user_id: user?.id ?? null,
-        session_date: i.date,
-        session_time: i.time,
-        station_type: i.stationType,
-        station_index,
-        price_ils: i.price,
-        payment_status: "pending",
-        checkout_id: checkoutId,
-        ...(guestData ?? {}),
-      });
-    }
-
-    const { error } = await supabase.from("bookings").insert(rows);
-    setSubmitting(false);
-    if (error) {
-      console.error(error);
-      if (error.code === "23505") {
-        toast.error("אחד הסשנים נתפס בינתיים. רענן ונסה שוב.");
-      } else {
-        toast.error("שגיאה בהשלמת ההזמנה: " + error.message);
-      }
-      return;
-    }
+    // Send cart contents to checkout function. The function will validate availability,
+    // store a pending_checkout, and return the iframe URL. Bookings are only created
+    // by the notify webhook after a confirmed charge.
+    const payload = items.map((i) => ({
+      date: i.date,
+      time: i.time,
+      stationType: i.stationType,
+      price: i.price,
+    }));
 
     setCheckoutSession({
       checkoutId,
@@ -110,7 +89,10 @@ const Cart = () => {
       phone: contactPhone,
       email: contactEmail,
       amount: total,
+      items: payload,
+      userId: user?.id ?? null,
     });
+    setSubmitting(false);
   };
 
   const handlePaid = () => {
@@ -121,15 +103,9 @@ const Cart = () => {
   };
 
   const handleCancelCheckout = async () => {
-    if (checkoutSession) {
-      await supabase
-        .from("bookings")
-        .delete()
-        .eq("checkout_id", checkoutSession.checkoutId)
-        .eq("payment_status", "pending");
-    }
+    // The pending_checkout will expire automatically; nothing to delete on cancel.
     setCheckoutSession(null);
-    toast.info("התשלום בוטל. הסשנים שוחררו.");
+    toast.info("התשלום בוטל.");
   };
 
   return (
