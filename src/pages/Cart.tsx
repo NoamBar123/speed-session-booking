@@ -76,10 +76,9 @@ const Cart = () => {
     const stationIndexByKey = new Map<string, number>();
     const rows: any[] = [];
     for (const i of items) {
-      const slotKey = `${i.date}_${i.time}_${i.stationType}`;
-      const used = stationIndexByKey.get(slotKey) ?? 0;
+      const used = stationIndexByKey.get(i.slotKey) ?? 0;
       const station_index = used + 1;
-      stationIndexByKey.set(slotKey, station_index);
+      stationIndexByKey.set(i.slotKey, station_index);
       rows.push({
         user_id: user?.id ?? null,
         session_date: i.date,
