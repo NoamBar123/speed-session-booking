@@ -3,34 +3,46 @@ import { Loader2, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
+interface CheckoutItem {
+  date: string;
+  time: string;
+  stationType: string;
+  price: number;
+}
+
 interface Props {
   checkoutId: string;
   amountIls: number;
   contactName: string;
   contactPhone: string;
   contactEmail?: string;
+  items: CheckoutItem[];
+  userId: string | null;
   onPaid: () => void;
   onCancel: () => void;
+  onUnavailable?: () => void;
 }
 
 const POLL_INTERVAL_MS = 3000;
 const MAX_POLL_ATTEMPTS = 100; // ~5 minutes
 
-const TranzilaCheckout = ({
+const SecureCheckout = ({
   checkoutId,
   amountIls,
   contactName,
   contactPhone,
   contactEmail,
+  items,
+  userId,
   onPaid,
   onCancel,
+  onUnavailable,
 }: Props) => {
   const [iframeUrl, setIframeUrl] = useState<string>("");
   const [loadError, setLoadError] = useState<string>("");
   const [iframeLoading, setIframeLoading] = useState(true);
   const pollAttemptsRef = useRef(0);
 
-  // Fetch iframe URL from edge function (server-side keeps the supplier secret)
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -41,11 +53,19 @@ const TranzilaCheckout = ({
           contactName,
           contactPhone,
           contactEmail,
+          items,
+          userId,
         },
       });
       if (cancelled) return;
       if (error || !data?.iframeUrl) {
-        setLoadError(error?.message || "שגיאה בטעינת עמוד התשלום");
+        // Try to detect slot_unavailable from edge function response
+        const msg = (data?.error || error?.message || "").toString();
+        if (msg.includes("slot_unavailable")) {
+          onUnavailable?.();
+          return;
+        }
+        setLoadError(msg || "שגיאה בטעינת עמוד התשלום");
         return;
       }
       setIframeUrl(data.iframeUrl);
@@ -53,7 +73,7 @@ const TranzilaCheckout = ({
     return () => {
       cancelled = true;
     };
-  }, [checkoutId, amountIls, contactName, contactPhone, contactEmail]);
+  }, [checkoutId, amountIls, contactName, contactPhone, contactEmail, items, userId, onUnavailable]);
 
   // Poll the bookings table to detect payment confirmation
   useEffect(() => {
@@ -67,11 +87,12 @@ const TranzilaCheckout = ({
       }
       const { data, error } = await supabase
         .from("bookings")
-        .select("payment_status")
+        .select("id")
         .eq("checkout_id", checkoutId)
+        .eq("payment_status", "paid")
         .limit(1);
       if (error) return;
-      if (data && data.length > 0 && data[0].payment_status === "paid") {
+      if (data && data.length > 0) {
         clearInterval(interval);
         if (!cancelled) onPaid();
       }
@@ -91,7 +112,7 @@ const TranzilaCheckout = ({
             <ShieldCheck className="h-5 w-5 text-accent" />
             <div>
               <div className="font-display uppercase tracking-wider text-sm">
-                תשלום מאובטח · טרנזילה
+                תשלום מאובטח
               </div>
               <div className="text-xs text-muted-foreground font-racing">{amountIls} ₪</div>
             </div>
@@ -125,7 +146,7 @@ const TranzilaCheckout = ({
               {iframeUrl && (
                 <iframe
                   src={iframeUrl}
-                  title="Tranzila secure checkout"
+                  title="Secure checkout"
                   className="w-full h-full min-h-[520px] border-0"
                   onLoad={() => setIframeLoading(false)}
                   allow="payment"
@@ -138,7 +159,7 @@ const TranzilaCheckout = ({
         {/* Footer */}
         <div className="p-3 border-t border-border bg-secondary/40 text-center">
           <p className="text-[10px] font-racing uppercase tracking-widest text-muted-foreground">
-            מאומת ב-PCI-DSS · הפרטים לא נשמרים אצלנו
+            סליקה מאובטחת SSL · תקן PCI-DSS · הפרטים לא נשמרים אצלנו
           </p>
         </div>
       </div>
@@ -146,4 +167,4 @@ const TranzilaCheckout = ({
   );
 };
 
-export default TranzilaCheckout;
+export default SecureCheckout;

@@ -68,6 +68,48 @@ export type Database = {
         }
         Relationships: []
       }
+      pending_checkouts: {
+        Row: {
+          amount_ils: number
+          checkout_id: string
+          created_at: string
+          expires_at: string
+          guest_email: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          items: Json
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          amount_ils: number
+          checkout_id: string
+          created_at?: string
+          expires_at?: string
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          items: Json
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_ils?: number
+          checkout_id?: string
+          created_at?: string
+          expires_at?: string
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
+          id?: string
+          items?: Json
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
