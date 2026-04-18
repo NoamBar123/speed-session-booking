@@ -35,7 +35,7 @@ const Navbar = () => {
             alt="DRS Drive & Ride Simulation"
             width={40}
             height={40}
-            className="h-10 w-10 rounded-full object-cover ring-1 ring-primary/40 shadow-red transition-transform group-hover:scale-105"
+            className="h-10 w-10 rounded-full object-contain bg-white p-1 ring-1 ring-primary/40 shadow-red transition-transform group-hover:scale-105"
           />
           <div className="leading-tight hidden sm:block">
             <div className="font-display text-base uppercase tracking-wider">DRS</div>
