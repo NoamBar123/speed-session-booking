@@ -262,8 +262,14 @@ const Cart = () => {
           contactName={checkoutSession.name}
           contactPhone={checkoutSession.phone}
           contactEmail={checkoutSession.email}
+          items={checkoutSession.items}
+          userId={checkoutSession.userId}
           onPaid={handlePaid}
           onCancel={handleCancelCheckout}
+          onUnavailable={() => {
+            setCheckoutSession(null);
+            toast.error("אחד הסשנים נתפס בינתיים — בחרו שעה אחרת.");
+          }}
         />
       )}
       <Footer />
