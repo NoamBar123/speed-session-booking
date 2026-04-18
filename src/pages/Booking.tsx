@@ -73,6 +73,9 @@ const Booking = () => {
           <p className="text-muted-foreground mt-2">
             כל סשן הוא 30 דקות · {SESSION_PRICE} ₪ לסשן · ניתן לבחור מספר סשנים ברצף.
           </p>
+          <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
+            ✓ ללא צורך בהרשמה — רק שם וטלפון בסיום
+          </p>
         </div>
 
         {/* Date picker */}

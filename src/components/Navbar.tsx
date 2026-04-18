@@ -43,6 +43,7 @@ const Navbar = () => {
         <nav className="hidden md:flex items-center gap-8">
           {navItem("/#about", "אודות")}
           {navItem("/#gallery", "גלריה")}
+          {navItem("/#events", "אירועים")}
           {navItem("/#reviews", "ביקורות")}
           {navItem("/#contact", "צור קשר")}
           <Link
