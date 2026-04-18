@@ -1,1 +1,4 @@
 project_id = "zlwvqtqotfghazsncgao"
+
+[functions.tranzila-notify]
+verify_jwt = false
