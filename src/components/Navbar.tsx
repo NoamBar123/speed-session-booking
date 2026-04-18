@@ -1,11 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
-import { ShoppingCart, User as UserIcon, LogOut } from "lucide-react";
+import { ShoppingCart, User as UserIcon, LogOut, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import drsLogo from "@/assets/drs-logo-circle.png";
 
 const Navbar = () => {
   const { items } = useCart();
@@ -29,18 +28,14 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl bg-background/80 border-b border-border">
       <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 group" aria-label="DRS Israel — דף הבית">
-          <img
-            src={drsLogo}
-            alt="DRS Drive & Ride Simulation"
-            width={40}
-            height={40}
-            className="h-10 w-10 rounded-full object-contain bg-white p-1 ring-1 ring-primary/40 shadow-red transition-transform group-hover:scale-105"
-          />
-          <div className="leading-tight hidden sm:block">
-            <div className="font-display text-base uppercase tracking-wider">DRS</div>
-            <div className="text-[10px] font-racing tracking-[0.25em] text-muted-foreground -mt-0.5">
-              Drive &amp; Ride Sim
+        <Link to="/" className="flex items-center gap-2 group">
+          <div className="relative h-9 w-9 grid place-items-center bg-gradient-red rounded-sm shadow-red">
+            <Flag className="h-5 w-5 text-primary-foreground" />
+          </div>
+          <div className="leading-tight">
+            <div className="font-display text-lg uppercase tracking-wider">DRS</div>
+            <div className="text-[10px] font-racing tracking-[0.3em] text-muted-foreground -mt-0.5">
+              ISRAEL SIM
             </div>
           </div>
         </Link>
