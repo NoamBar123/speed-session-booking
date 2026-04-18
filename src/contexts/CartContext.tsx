@@ -1,9 +1,21 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
+export type StationType = "formula" | "gt" | "motogp";
+
+export const STATION_META: Record<
+  StationType,
+  { label: string; short: string; count: number; emoji: string }
+> = {
+  formula: { label: "פורמולה", short: "F1", count: 3, emoji: "🏎️" },
+  gt: { label: "GT", short: "GT", count: 3, emoji: "🚗" },
+  motogp: { label: "MotoGP", short: "MOTO", count: 2, emoji: "🏍️" },
+};
+
 export interface CartItem {
-  id: string; // `${date}_${time}`
+  id: string; // `${date}_${time}_${stationType}`
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
+  stationType: StationType;
   price: number;
 }
 
@@ -17,7 +29,7 @@ interface CartContextValue {
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
-const STORAGE_KEY = "drs_cart_v1";
+const STORAGE_KEY = "drs_cart_v2";
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [items, setItems] = useState<CartItem[]>(() => {

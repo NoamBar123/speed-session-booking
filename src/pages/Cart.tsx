@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCart } from "@/contexts/CartContext";
+import { useCart, STATION_META } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -47,13 +47,27 @@ const Cart = () => {
     }
 
     setSubmitting(true);
-    const rows = items.map((i) => ({
-      user_id: user?.id ?? null,
-      session_date: i.date,
-      session_time: i.time,
-      price_ils: i.price,
-      ...(guestData ?? {}),
-    }));
+
+    // Assign station_index for each item: the next free station of that type at that slot
+    const stationIndexByKey = new Map<string, number>();
+    const rows: any[] = [];
+    for (const i of items) {
+      const slotKey = `${i.date}_${i.time}_${i.stationType}`;
+      const used = stationIndexByKey.get(slotKey) ?? 0;
+      const station_index = used + 1;
+      stationIndexByKey.set(slotKey, station_index);
+      rows.push({
+        user_id: user?.id ?? null,
+        session_date: i.date,
+        session_time: i.time,
+        station_type: i.stationType,
+        station_index,
+        price_ils: i.price,
+        payment_status: "pending",
+        ...(guestData ?? {}),
+      });
+    }
+
     const { error } = await supabase.from("bookings").insert(rows);
     setSubmitting(false);
     if (error) {
@@ -99,6 +113,7 @@ const Cart = () => {
             <div className="space-y-2 mb-8">
               {items.map((i) => {
                 const dt = parse(i.date, "yyyy-MM-dd", new Date());
+                const meta = STATION_META[i.stationType];
                 return (
                   <div
                     key={i.id}
@@ -109,7 +124,7 @@ const Cart = () => {
                         {format(dt, "EEEE, d בMMM", { locale: he })} · {i.time}
                       </div>
                       <div className="text-xs font-racing uppercase tracking-wider text-muted-foreground">
-                        סשן 30 דקות
+                        {meta.emoji} סשן 30 דקות · עמדת {meta.label}
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
