@@ -10,7 +10,7 @@ const Hero = () => {
       <div className="absolute inset-0">
         <img
           src={heroImg}
-          alt="קוקפיט סימולטור נהיגה DRS Israel"
+          alt="מרכז הסימולטורים DRS Israel - בית יהושע"
           width={1920}
           height={1080}
           className="h-full w-full object-cover opacity-50"
@@ -27,25 +27,25 @@ const Hero = () => {
           <div className="inline-flex items-center gap-2 px-3 py-1 mb-6 bg-primary/10 border border-primary/30 backdrop-blur-sm">
             <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-racing uppercase tracking-[0.2em] text-primary">
-              חי עכשיו · בית יהושע
+              Drive &amp; Ride Simulation · בית יהושע
             </span>
           </div>
 
           <h1 className="font-display text-5xl md:text-7xl lg:text-8xl uppercase leading-[0.9] mb-6 animate-fade-up">
-            תרגישו את <br />
-            <span className="text-gradient">המסלול</span>
+            מרכז <br />
+            <span className="text-gradient">הסימולטורים</span>
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl font-racing animate-fade-up [animation-delay:100ms]">
-            סימולטורי נהיגה ברמה מקצועית. F1, GT, Rally — כל מסלול בעולם, מ-100 ₪ לחצי שעה.
-            הזמינו אונליין עכשיו.
+            בואו לרכב ולנהוג במסלולים האייקוניים בעולם — F1, MotoGP, GT ו-Rally.
+            הסימולטורים שאלופי העולם מתאמנים עליהם, עכשיו בישראל.
           </p>
 
           <div className="flex flex-wrap gap-3 animate-fade-up [animation-delay:200ms]">
             <Link to="/book">
               <Button variant="racing" size="xl">
                 <Zap className="h-5 w-5" />
-                הזמן סשן
+                הזמן סשן · ללא הרשמה
               </Button>
             </Link>
             <a href="#about">
@@ -60,7 +60,7 @@ const Hero = () => {
             {[
               { icon: Trophy, num: "4.9", label: "דירוג גוגל" },
               { icon: Clock, num: "30", label: "דקות בסשן" },
-              { icon: Zap, num: "100₪", label: "החל מ-" },
+              { icon: Zap, num: "100₪", label: "לסשן" },
             ].map(({ icon: Icon, num, label }) => (
               <div
                 key={label}

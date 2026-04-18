@@ -1,25 +1,35 @@
-import { Gauge, Wrench, Users, Shield } from "lucide-react";
+import { Gauge, Trophy, Users, Shield, Flag, Bike } from "lucide-react";
 
 const features = [
   {
-    icon: Gauge,
-    title: "ציוד מקצועי",
-    desc: "Direct Drive הגאים, רגליים בלאקים מתחושה אמיתית, מסכי טריפל קעורים 49''.",
+    icon: Trophy,
+    title: "שיפור יכולת",
+    desc: "שפרו את היכולות כנהגים במגוון רכבים, התחרו נגד חברים והשתתפו באליפות הארצית שלנו.",
   },
   {
-    icon: Wrench,
-    title: "מגוון משחקים",
-    desc: "iRacing, Assetto Corsa, F1, Rally — כל מסלול וכל רכב בעולם הסימים.",
-  },
-  {
-    icon: Users,
-    title: "לכל הרמות",
-    desc: "מתחילים שמסקרנים אותם וגם נהגים מנוסים שמתאמנים בין מירוצים.",
+    icon: Flag,
+    title: "חוויה בלתי נשכחת",
+    desc: "חווית הנהיגה בסימולטורים של DRS חסרת תקדים — אותם סימולטורים שהאלופים בעולם מתאמנים עליהם.",
   },
   {
     icon: Shield,
-    title: "מדריכים זמינים",
-    desc: "צוות מקצועי שיעזור לכם לכוונן את הרכב וללמד טכניקות נהיגה.",
+    title: "ביטחון מלא",
+    desc: "התאמנו במסלולים המוכרים בארץ ובעולם בסיכון אפסי — הן לגוף שלכם והן לרכב או האופנוע.",
+  },
+  {
+    icon: Bike,
+    title: "רכב ואופנוע",
+    desc: "סימולטורי F1, GT ו-MotoGP מקצועיים. בחרו לכם את החוויה — מהגה הפורמולה ועד כידון האופנוע.",
+  },
+  {
+    icon: Gauge,
+    title: "ציוד ברמה עולמית",
+    desc: "Direct Drive, מסכי טריפל קעורים, פדלים בלאקים מתחושה אמיתית ותנועת מושב ריאליסטית.",
+  },
+  {
+    icon: Users,
+    title: "אירועים וחברים",
+    desc: "ימי גיבוש, ימי הולדת, בר/בת מצווה ומסיבות רווקים — הפיקו אצלנו אירוע שיזכרו עוד הרבה זמן.",
   },
 ];
 
@@ -27,20 +37,24 @@ const About = () => {
   return (
     <section id="about" className="py-20 md:py-28 relative">
       <div className="container">
-        <div className="max-w-2xl mb-14">
+        <div className="max-w-3xl mb-14">
           <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-3">
-            // למה אנחנו
+            // ברוכים הבאים ל-DRS
           </div>
           <h2 className="font-display text-4xl md:text-5xl uppercase mb-4">
-            לא משחק. <span className="text-gradient">חוויה.</span>
+            לא משחק. <span className="text-gradient">חוויה אמיתית.</span>
           </h2>
-          <p className="text-muted-foreground text-lg">
-            DRS Israel הוא מתחם הסימולציה המתקדם ביותר בישראל. אצלנו מתאמנים נהגי מירוץ אמיתיים
-            לצד מי שתמיד חלם להרגיש F1.
-          </p>
+          <div className="space-y-3 text-muted-foreground text-lg leading-relaxed">
+            <p>תמיד רציתם לדעת איך מרגיש נהג פורמולה או רוכב MotoGP?</p>
+            <p>נהגים או רוכבים תחרותיים שמחפשים לחדד את הכישורים? מחפשים ערב חוויתי עם חברים או משפחה?</p>
+            <p className="text-foreground">
+              אצלנו תוכלו לנהוג ולרכב על מגוון רחב של מכוניות ואופנועים בסימולטורים המתקדמים ביותר בעולם —
+              המדמים את חווית הנהיגה כל כך מדויק, שאלופי עולם משתמשים בהם לאימונים בתקופת הפגרה.
+            </p>
+          </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {features.map(({ icon: Icon, title, desc }, i) => (
             <div
               key={title}

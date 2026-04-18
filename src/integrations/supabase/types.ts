@@ -17,30 +17,39 @@ export type Database = {
       bookings: {
         Row: {
           created_at: string
+          guest_email: string | null
+          guest_name: string | null
+          guest_phone: string | null
           id: string
           price_ils: number
           session_date: string
           session_time: string
           status: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
           id?: string
           price_ils?: number
           session_date: string
           session_time: string
           status?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
+          guest_email?: string | null
+          guest_name?: string | null
+          guest_phone?: string | null
           id?: string
           price_ils?: number
           session_date?: string
           session_time?: string
           status?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
