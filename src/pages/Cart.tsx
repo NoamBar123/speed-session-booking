@@ -249,18 +249,34 @@ const Cart = () => {
                 size="xl"
                 className="w-full"
                 disabled={submitting}
-                onClick={checkout}
+                onClick={startCheckout}
               >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                אשר הזמנה
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CreditCard className="h-4 w-4" />
+                )}
+                שלם {total} ₪
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3 font-racing uppercase tracking-wider">
-                התשלום יתבצע במקום בהגעה · 054-893-8266
+                סליקה מאובטחת · טרנזילה
               </p>
             </div>
           </>
         )}
       </main>
+
+      {checkoutSession && (
+        <TranzilaCheckout
+          checkoutId={checkoutSession.checkoutId}
+          amountIls={checkoutSession.amount}
+          contactName={checkoutSession.name}
+          contactPhone={checkoutSession.phone}
+          contactEmail={checkoutSession.email}
+          onPaid={handlePaid}
+          onCancel={handleCancelCheckout}
+        />
+      )}
       <Footer />
     </div>
   );
