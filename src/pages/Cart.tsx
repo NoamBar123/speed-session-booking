@@ -27,10 +27,20 @@ const Cart = () => {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [guest, setGuest] = useState({ guest_name: "", guest_phone: "", guest_email: "" });
+  const [checkoutSession, setCheckoutSession] = useState<{
+    checkoutId: string;
+    name: string;
+    phone: string;
+    email?: string;
+    amount: number;
+  } | null>(null);
 
-  const checkout = async () => {
+  const startCheckout = async () => {
     if (items.length === 0) return;
 
+    let contactName = "";
+    let contactPhone = "";
+    let contactEmail: string | undefined = undefined;
     let guestData: { guest_name: string; guest_phone: string; guest_email: string | null } | null = null;
 
     if (!user) {
@@ -41,15 +51,28 @@ const Cart = () => {
           guest_phone: parsed.guest_phone,
           guest_email: parsed.guest_email || null,
         };
+        contactName = parsed.guest_name;
+        contactPhone = parsed.guest_phone;
+        contactEmail = parsed.guest_email || undefined;
       } catch (err: any) {
         toast.error(err?.errors?.[0]?.message || "אנא מלאו פרטי קשר");
         return;
       }
+    } else {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, phone, email")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      contactName = profile?.full_name || user.email || "לקוח";
+      contactPhone = profile?.phone || "";
+      contactEmail = profile?.email || user.email || undefined;
     }
 
     setSubmitting(true);
 
-    // Assign station_index for each item: the next free station of that type at that slot
+    const checkoutId = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
     const stationIndexByKey = new Map<string, number>();
     const rows: any[] = [];
     for (const i of items) {
@@ -65,6 +88,7 @@ const Cart = () => {
         station_index,
         price_ils: i.price,
         payment_status: "pending",
+        checkout_id: checkoutId,
         ...(guestData ?? {}),
       });
     }
@@ -80,9 +104,33 @@ const Cart = () => {
       }
       return;
     }
+
+    setCheckoutSession({
+      checkoutId,
+      name: contactName,
+      phone: contactPhone,
+      email: contactEmail,
+      amount: total,
+    });
+  };
+
+  const handlePaid = () => {
+    setCheckoutSession(null);
     clear();
-    toast.success("ההזמנה אושרה! נתראה במסלול 🏁");
+    toast.success("התשלום בוצע בהצלחה! נתראה במסלול 🏁");
     navigate(user ? "/account" : "/");
+  };
+
+  const handleCancelCheckout = async () => {
+    if (checkoutSession) {
+      await supabase
+        .from("bookings")
+        .delete()
+        .eq("checkout_id", checkoutSession.checkoutId)
+        .eq("payment_status", "pending");
+    }
+    setCheckoutSession(null);
+    toast.info("התשלום בוטל. הסשנים שוחררו.");
   };
 
   return (
