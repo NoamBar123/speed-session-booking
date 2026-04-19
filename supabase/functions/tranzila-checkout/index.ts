@@ -1,5 +1,6 @@
 // Returns the Tranzila iframe URL with the supplier name from server secrets.
 // Stores cart items in pending_checkouts — bookings are only created after payment is confirmed.
+// Validates blocked slots and applies coupon discount server-side (security).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -14,6 +15,12 @@ interface CheckoutItem {
   price: number;
 }
 
+const STATION_CAPACITY: Record<string, number> = {
+  formula: 3,
+  gt: 3,
+  motogp: 2,
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -26,37 +33,31 @@ Deno.serve(async (req) => {
   try {
     const {
       checkoutId,
-      amountIls,
       contactName,
       contactPhone,
       contactEmail,
       pdesc,
       items,
       userId,
+      couponCode,
     } = await req.json();
 
-    if (!checkoutId || !amountIls || !Array.isArray(items) || items.length === 0) {
+    if (!checkoutId || !Array.isArray(items) || items.length === 0) {
       return new Response(JSON.stringify({ error: "missing required fields" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Validate items shape and that requested slots still have capacity
-    const STATION_CAPACITY: Record<string, number> = {
-      formula: 3,
-      gt: 3,
-      motogp: 2,
-    };
-
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Group requested items by slot (date/time/stationType) and assign station_index
+    // Group requested items by slot and assign station_index
     const slotCounts = new Map<string, number>();
     const itemsWithIndex: Array<CheckoutItem & { station_index: number }> = [];
+    let baseTotal = 0;
     for (const it of items as CheckoutItem[]) {
       if (!it?.date || !it?.time || !it?.stationType || typeof it?.price !== "number") {
         return new Response(JSON.stringify({ error: "invalid item" }), {
@@ -82,12 +83,37 @@ Deno.serve(async (req) => {
       }
       slotCounts.set(slotKey, station_index);
       itemsWithIndex.push({ ...it, station_index });
+      baseTotal += it.price;
     }
 
-    // Verify available capacity vs existing paid/pending bookings + other in-flight checkouts
     const slotKeys = Array.from(slotCounts.keys());
     const dates = [...new Set(slotKeys.map((k) => k.split("|")[0]))];
 
+    // Check blocked slots
+    const { data: blocks } = await supabase
+      .from("blocked_slots")
+      .select("*")
+      .in("block_date", dates);
+    for (const it of itemsWithIndex) {
+      const conflict = (blocks ?? []).find((b: any) => {
+        if (b.block_date !== it.date) return false;
+        if (b.station_type && b.station_type !== it.stationType) return false;
+        if (b.station_index != null && b.station_index !== it.station_index) return false;
+        if (!b.start_time && !b.end_time) return true; // whole-day block
+        const t = it.time + ":00";
+        if (b.start_time && t < b.start_time) return false;
+        if (b.end_time && t >= b.end_time) return false;
+        return true;
+      });
+      if (conflict) {
+        return new Response(
+          JSON.stringify({ error: "slot_blocked", slot: `${it.date} ${it.time}` }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
+    // Verify capacity vs paid bookings + active checkouts
     const { data: existingBookings } = await supabase
       .from("bookings")
       .select("session_date, session_time, station_type")
@@ -100,7 +126,6 @@ Deno.serve(async (req) => {
       existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
     });
 
-    // Also count active pending_checkouts (not expired) to prevent overbooking races
     const { data: activeCheckouts } = await supabase
       .from("pending_checkouts")
       .select("items")
@@ -122,23 +147,69 @@ Deno.serve(async (req) => {
       if (taken + requested > cap) {
         return new Response(
           JSON.stringify({ error: "slot_unavailable", slotKey }),
-          {
-            status: 409,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
     }
 
-    // Persist the pending checkout (used by tranzila-notify webhook to create bookings on success)
+    // Coupon validation (server-side authoritative price)
+    let couponId: string | null = null;
+    let discountAmount = 0;
+    if (couponCode) {
+      const normalized = String(couponCode).trim().toUpperCase();
+      const { data: coupon } = await supabase
+        .from("coupons")
+        .select("*")
+        .ilike("code", normalized)
+        .maybeSingle();
+      if (!coupon || !coupon.active) {
+        return new Response(JSON.stringify({ error: "invalid_coupon" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (coupon.expires_at && new Date(coupon.expires_at).getTime() < Date.now()) {
+        return new Response(JSON.stringify({ error: "expired_coupon" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (coupon.max_uses != null && coupon.used_count >= coupon.max_uses) {
+        return new Response(JSON.stringify({ error: "coupon_exhausted" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (coupon.one_per_customer && contactEmail) {
+        const { count } = await supabase
+          .from("coupon_redemptions")
+          .select("id", { count: "exact", head: true })
+          .eq("coupon_id", coupon.id)
+          .ilike("customer_email", String(contactEmail).toLowerCase());
+        if ((count ?? 0) > 0) {
+          return new Response(JSON.stringify({ error: "coupon_already_used" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      }
+      couponId = coupon.id;
+      discountAmount = Math.floor((baseTotal * coupon.discount_percent) / 100);
+    }
+
+    const finalAmount = Math.max(1, baseTotal - discountAmount);
+
+    // Persist pending checkout
     const { error: insertErr } = await supabase.from("pending_checkouts").insert({
       checkout_id: checkoutId,
       user_id: userId ?? null,
       guest_name: contactName || null,
       guest_phone: contactPhone || null,
       guest_email: contactEmail || null,
-      amount_ils: amountIls,
+      amount_ils: finalAmount,
       items: itemsWithIndex,
+      coupon_id: couponId,
+      discount_amount_ils: discountAmount,
     });
     if (insertErr) {
       console.error("[tranzila-checkout] failed to insert pending checkout:", insertErr);
@@ -160,7 +231,7 @@ Deno.serve(async (req) => {
     const notifyUrl = `${supabaseUrl}/functions/v1/tranzila-notify`;
 
     const params = new URLSearchParams({
-      sum: String(amountIls),
+      sum: String(finalAmount),
       currency: "1",
       cred_type: "1",
       tranmode: "AK",
@@ -168,17 +239,17 @@ Deno.serve(async (req) => {
       udf1: checkoutId,
       notify_url_address: notifyUrl,
       contact: contactName || "",
-      pdesc: pdesc || `הזמנת סשן סימולטור · ${amountIls} ₪`,
+      pdesc: pdesc || `הזמנת סשן סימולטור · ${finalAmount} ₪`,
     });
     if (contactEmail) params.set("email", contactEmail);
     if (contactPhone) params.set("pmntel", contactPhone);
 
     const iframeUrl = `https://direct.tranzila.com/${supplier}/iframenew.php?${params.toString()}`;
 
-    return new Response(JSON.stringify({ iframeUrl }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ iframeUrl, finalAmount, discountAmount }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   } catch (e) {
     console.error("[tranzila-checkout] error:", e);
     return new Response(JSON.stringify({ error: "internal error" }), {
