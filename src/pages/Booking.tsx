@@ -94,7 +94,7 @@ const Booking = () => {
             בחר <span className="text-gradient">עמדה, תאריך ושעה</span>
           </h1>
           <p className="text-muted-foreground mt-2">
-            כל סשן הוא 30 דקות · {SESSION_PRICE} ₪ לסשן · 8 עמדות במתחם.
+            כל סשן הוא 30 דקות · {sessionPrice} ₪ לסשן · 8 עמדות במתחם.
           </p>
           <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
             ✓ ניתן להזמין מספר עמדות לאותה שעה · תשלום מאובטח
@@ -251,7 +251,7 @@ const Booking = () => {
                               date: dateKey,
                               time,
                               stationType,
-                              price: SESSION_PRICE,
+                              price: sessionPrice,
                             })
                           }
                           aria-label="הוסף עמדה"
