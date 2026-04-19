@@ -5,7 +5,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import drsLogo from "@/assets/drs-logo.png";
+import drsLogo from "@/assets/drs-logo-light.png";
 
 const Navbar = () => {
   const { items } = useCart();

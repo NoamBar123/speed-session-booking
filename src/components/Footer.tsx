@@ -1,4 +1,4 @@
-import drsLogo from "@/assets/drs-logo.png";
+import drsLogo from "@/assets/drs-logo-light.png";
 
 const Footer = () => (
   <footer className="border-t border-border py-10 bg-background">
