@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard } from "lucide-react";
+import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check } from "lucide-react";
 import { format, parse } from "date-fns";
 import { he } from "date-fns/locale";
 import { z } from "zod";
@@ -21,21 +21,53 @@ const guestSchema = z.object({
   guest_email: z.string().trim().email("אימייל לא תקין").max(255).optional().or(z.literal("")),
 });
 
+interface AppliedCoupon {
+  code: string;
+  discount_percent: number;
+}
+
 const Cart = () => {
   const { items, remove, clear, total } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [guest, setGuest] = useState({ guest_name: "", guest_phone: "", guest_email: "" });
+  const [couponInput, setCouponInput] = useState("");
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [checkoutSession, setCheckoutSession] = useState<{
     checkoutId: string;
     name: string;
     phone: string;
     email?: string;
     amount: number;
+    couponCode: string | null;
     items: Array<{ date: string; time: string; stationType: string; price: number }>;
     userId: string | null;
   } | null>(null);
+
+  const discount = coupon ? Math.floor((total * coupon.discount_percent) / 100) : 0;
+  const finalTotal = Math.max(1, total - discount);
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setApplyingCoupon(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("validate-coupon", {
+        body: { code, email: guest.guest_email || undefined },
+      });
+      if (error || !data?.valid) {
+        toast.error(data?.reason || "קופון לא תקין");
+        setCoupon(null);
+        return;
+      }
+      setCoupon({ code: data.code, discount_percent: data.discount_percent });
+      toast.success(`קופון הוחל! ${data.discount_percent}% הנחה`);
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const startCheckout = async () => {
     if (items.length === 0) return;
@@ -43,16 +75,10 @@ const Cart = () => {
     let contactName = "";
     let contactPhone = "";
     let contactEmail: string | undefined = undefined;
-    let guestData: { guest_name: string; guest_phone: string; guest_email: string | null } | null = null;
 
     if (!user) {
       try {
         const parsed = guestSchema.parse(guest);
-        guestData = {
-          guest_name: parsed.guest_name,
-          guest_phone: parsed.guest_phone,
-          guest_email: parsed.guest_email || null,
-        };
         contactName = parsed.guest_name;
         contactPhone = parsed.guest_phone;
         contactEmail = parsed.guest_email || undefined;
@@ -72,12 +98,7 @@ const Cart = () => {
     }
 
     setSubmitting(true);
-
     const checkoutId = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-
-    // Send cart contents to checkout function. The function will validate availability,
-    // store a pending_checkout, and return the iframe URL. Bookings are only created
-    // by the notify webhook after a confirmed charge.
     const payload = items.map((i) => ({
       date: i.date,
       time: i.time,
@@ -90,7 +111,8 @@ const Cart = () => {
       name: contactName,
       phone: contactPhone,
       email: contactEmail,
-      amount: total,
+      amount: finalTotal,
+      couponCode: coupon?.code ?? null,
       items: payload,
       userId: user?.id ?? null,
     });
@@ -100,12 +122,13 @@ const Cart = () => {
   const handlePaid = () => {
     setCheckoutSession(null);
     clear();
+    setCoupon(null);
+    setCouponInput("");
     toast.success("התשלום בוצע בהצלחה! נתראה במסלול 🏁");
     navigate(user ? "/account" : "/");
   };
 
   const handleCancelCheckout = async () => {
-    // The pending_checkout will expire automatically; nothing to delete on cancel.
     setCheckoutSession(null);
     toast.info("התשלום בוטל.");
   };
@@ -226,12 +249,72 @@ const Cart = () => {
               </div>
             )}
 
-            <div className="bg-card border-2 border-primary p-6 shadow-red">
-              <div className="flex items-center justify-between mb-4">
+            {/* Coupon */}
+            <div className="bg-card border border-border p-6 mb-6">
+              <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
+                <Tag className="h-4 w-4" />
+                קוד הנחה
+              </div>
+              {coupon ? (
+                <div className="flex items-center justify-between bg-accent/10 border border-accent/40 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-accent" />
+                    <div>
+                      <div className="font-display text-base">{coupon.code}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {coupon.discount_percent}% הנחה · חיסכון {discount} ₪
+                      </div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghostDark"
+                    size="icon"
+                    onClick={() => {
+                      setCoupon(null);
+                      setCouponInput("");
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="הזן קוד"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    maxLength={50}
+                  />
+                  <Button
+                    type="button"
+                    variant="racing-outline"
+                    onClick={applyCoupon}
+                    disabled={applyingCoupon || !couponInput.trim()}
+                  >
+                    {applyingCoupon ? <Loader2 className="h-4 w-4 animate-spin" /> : "החל"}
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-card border-2 border-primary p-6 shadow-red space-y-3">
+              <div className="flex items-center justify-between text-sm">
                 <span className="font-racing uppercase tracking-wider text-muted-foreground">
-                  סה״כ
+                  סכום
                 </span>
-                <span className="font-display text-3xl text-gradient">{total} ₪</span>
+                <span className="font-display text-lg">{total} ₪</span>
+              </div>
+              {discount > 0 && (
+                <div className="flex items-center justify-between text-sm text-accent">
+                  <span className="font-racing uppercase tracking-wider">הנחה ({coupon?.code})</span>
+                  <span className="font-display text-lg">−{discount} ₪</span>
+                </div>
+              )}
+              <div className="border-t border-border pt-3 flex items-center justify-between">
+                <span className="font-racing uppercase tracking-wider text-muted-foreground">
+                  סה״כ לתשלום
+                </span>
+                <span className="font-display text-3xl text-gradient">{finalTotal} ₪</span>
               </div>
               <Button
                 variant="racing"
@@ -245,7 +328,7 @@ const Cart = () => {
                 ) : (
                   <CreditCard className="h-4 w-4" />
                 )}
-                שלם {total} ₪
+                שלם {finalTotal} ₪
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3 font-racing uppercase tracking-wider">
                 סליקה מאובטחת SSL
@@ -264,6 +347,7 @@ const Cart = () => {
           contactEmail={checkoutSession.email}
           items={checkoutSession.items}
           userId={checkoutSession.userId}
+          couponCode={checkoutSession.couponCode}
           onPaid={handlePaid}
           onCancel={handleCancelCheckout}
           onUnavailable={() => {
