@@ -1,0 +1,351 @@
+// Unified admin endpoint. Auth via x-admin-password header (ADMIN_PANEL_PASSWORD).
+// Handles: bookings list, coupons CRUD, packages CRUD, blocks CRUD,
+// customers list, stats, settings (price), package purchase lookup.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-admin-password",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const adminPassword = Deno.env.get("ADMIN_PANEL_PASSWORD");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!adminPassword || !supabaseUrl || !serviceKey) {
+    return json({ error: "Server not configured" }, 500);
+  }
+  if ((req.headers.get("x-admin-password") ?? "") !== adminPassword) {
+    return json({ error: "סיסמה שגויה" }, 401);
+  }
+
+  const supabase = createClient(supabaseUrl, serviceKey);
+  let body: any = {};
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "invalid body" }, 400);
+  }
+  const action = body.action as string;
+
+  try {
+    switch (action) {
+      // ==================== BOOKINGS ====================
+      case "bookings.list": {
+        const { date } = body;
+        if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          return json({ error: "Invalid date" }, 400);
+        }
+        const { data: bookings, error } = await supabase
+          .from("bookings")
+          .select(
+            "id, session_date, session_time, station_type, station_index, price_ils, status, payment_status, guest_name, guest_phone, guest_email, user_id, created_at, coupon_id, package_purchase_id, discount_amount_ils"
+          )
+          .eq("session_date", date)
+          .in("payment_status", ["pending", "paid"])
+          .order("session_time", { ascending: true });
+        if (error) throw error;
+
+        const userIds = Array.from(
+          new Set((bookings ?? []).map((b: any) => b.user_id).filter(Boolean))
+        );
+        const profileMap: Record<string, any> = {};
+        if (userIds.length > 0) {
+          const { data: profiles } = await supabase
+            .from("profiles")
+            .select("user_id, full_name, phone, email")
+            .in("user_id", userIds);
+          (profiles ?? []).forEach((p: any) => {
+            profileMap[p.user_id] = p;
+          });
+        }
+        const enriched = (bookings ?? []).map((b: any) => {
+          const p = b.user_id ? profileMap[b.user_id] : null;
+          return {
+            ...b,
+            customer_name: b.guest_name ?? p?.full_name ?? null,
+            customer_phone: b.guest_phone ?? p?.phone ?? null,
+            customer_email: b.guest_email ?? p?.email ?? null,
+            is_guest: !b.user_id,
+          };
+        });
+        return json({ bookings: enriched });
+      }
+
+      case "bookings.cancel": {
+        const { id } = body;
+        if (!id) return json({ error: "Missing id" }, 400);
+        const { error } = await supabase.from("bookings").delete().eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      // ==================== COUPONS ====================
+      case "coupons.list": {
+        const { data, error } = await supabase
+          .from("coupons")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        return json({ coupons: data ?? [] });
+      }
+
+      case "coupons.upsert": {
+        const { id, code, discount_percent, expires_at, max_uses, one_per_customer, active } = body;
+        if (!code || !discount_percent) return json({ error: "Missing fields" }, 400);
+        const payload = {
+          code: String(code).trim().toUpperCase(),
+          discount_percent: Number(discount_percent),
+          expires_at: expires_at || null,
+          max_uses: max_uses ? Number(max_uses) : null,
+          one_per_customer: !!one_per_customer,
+          active: active !== false,
+        };
+        if (id) {
+          const { error } = await supabase.from("coupons").update(payload).eq("id", id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from("coupons").insert(payload);
+          if (error) throw error;
+        }
+        return json({ ok: true });
+      }
+
+      case "coupons.delete": {
+        const { id } = body;
+        if (!id) return json({ error: "Missing id" }, 400);
+        const { error } = await supabase.from("coupons").delete().eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      // ==================== PACKAGES ====================
+      case "packages.list": {
+        const { data, error } = await supabase
+          .from("packages")
+          .select("*")
+          .order("display_order", { ascending: true });
+        if (error) throw error;
+        return json({ packages: data ?? [] });
+      }
+
+      case "packages.upsert": {
+        const { id, name, description, sessions_count, price_ils, active, display_order } = body;
+        if (!name || !sessions_count || price_ils == null) return json({ error: "Missing fields" }, 400);
+        const payload = {
+          name: String(name).trim(),
+          description: description || null,
+          sessions_count: Number(sessions_count),
+          price_ils: Number(price_ils),
+          active: active !== false,
+          display_order: Number(display_order ?? 0),
+        };
+        if (id) {
+          const { error } = await supabase.from("packages").update(payload).eq("id", id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from("packages").insert(payload);
+          if (error) throw error;
+        }
+        return json({ ok: true });
+      }
+
+      case "packages.delete": {
+        const { id } = body;
+        const { error } = await supabase.from("packages").delete().eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      case "packagePurchases.list": {
+        const { data, error } = await supabase
+          .from("package_purchases")
+          .select("*, packages(name, sessions_count, price_ils)")
+          .order("created_at", { ascending: false })
+          .limit(200);
+        if (error) throw error;
+        return json({ purchases: data ?? [] });
+      }
+
+      // ==================== BLOCKS ====================
+      case "blocks.list": {
+        const { data, error } = await supabase
+          .from("blocked_slots")
+          .select("*")
+          .gte("block_date", new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10))
+          .order("block_date", { ascending: true });
+        if (error) throw error;
+        return json({ blocks: data ?? [] });
+      }
+
+      case "blocks.create": {
+        const { block_date, start_time, end_time, station_type, station_index, reason, notes } = body;
+        if (!block_date) return json({ error: "Missing date" }, 400);
+        const { error } = await supabase.from("blocked_slots").insert({
+          block_date,
+          start_time: start_time || null,
+          end_time: end_time || null,
+          station_type: station_type || null,
+          station_index: station_index ? Number(station_index) : null,
+          reason: reason || "maintenance",
+          notes: notes || null,
+        });
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      case "blocks.delete": {
+        const { id } = body;
+        const { error } = await supabase.from("blocked_slots").delete().eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      // ==================== CUSTOMERS ====================
+      case "customers.list": {
+        // Pull unique customers from bookings (paid only)
+        const { data: bookings } = await supabase
+          .from("bookings")
+          .select(
+            "user_id, guest_name, guest_phone, guest_email, price_ils, session_date, created_at"
+          )
+          .eq("payment_status", "paid")
+          .order("created_at", { ascending: false })
+          .limit(2000);
+
+        const userIds = Array.from(
+          new Set((bookings ?? []).map((b: any) => b.user_id).filter(Boolean))
+        );
+        const profileMap: Record<string, any> = {};
+        if (userIds.length > 0) {
+          const { data: profiles } = await supabase
+            .from("profiles")
+            .select("user_id, full_name, phone, email")
+            .in("user_id", userIds);
+          (profiles ?? []).forEach((p: any) => (profileMap[p.user_id] = p));
+        }
+
+        const map = new Map<string, any>();
+        (bookings ?? []).forEach((b: any) => {
+          const p = b.user_id ? profileMap[b.user_id] : null;
+          const email = (b.guest_email ?? p?.email ?? "").toLowerCase();
+          const phone = b.guest_phone ?? p?.phone ?? "";
+          const name = b.guest_name ?? p?.full_name ?? "—";
+          const key = email || phone || `${name}_${b.user_id ?? "guest"}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              name,
+              email: email || null,
+              phone: phone || null,
+              is_registered: !!b.user_id,
+              total_sessions: 0,
+              total_spent: 0,
+              last_booking: b.session_date,
+            });
+          }
+          const c = map.get(key);
+          c.total_sessions += 1;
+          c.total_spent += b.price_ils;
+          if (b.session_date > c.last_booking) c.last_booking = b.session_date;
+        });
+        return json({ customers: Array.from(map.values()) });
+      }
+
+      // ==================== STATS ====================
+      case "stats.overview": {
+        const today = new Date().toISOString().slice(0, 10);
+        const monthStart = new Date();
+        monthStart.setDate(1);
+        const monthStartIso = monthStart.toISOString().slice(0, 10);
+        const last30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+
+        const [{ data: paid }, { data: todayBookings }, { data: monthBookings }, { data: pending }] =
+          await Promise.all([
+            supabase
+              .from("bookings")
+              .select("price_ils, discount_amount_ils, session_date, station_type")
+              .eq("payment_status", "paid")
+              .gte("session_date", last30),
+            supabase
+              .from("bookings")
+              .select("id, price_ils")
+              .eq("payment_status", "paid")
+              .eq("session_date", today),
+            supabase
+              .from("bookings")
+              .select("id, price_ils")
+              .eq("payment_status", "paid")
+              .gte("session_date", monthStartIso),
+            supabase
+              .from("pending_checkouts")
+              .select("id")
+              .eq("status", "awaiting_payment")
+              .gt("expires_at", new Date().toISOString()),
+          ]);
+
+        const revenueByDay: Record<string, number> = {};
+        const stationCounts: Record<string, number> = { formula: 0, gt: 0, motogp: 0 };
+        (paid ?? []).forEach((b: any) => {
+          revenueByDay[b.session_date] = (revenueByDay[b.session_date] ?? 0) + b.price_ils;
+          if (stationCounts[b.station_type] != null) stationCounts[b.station_type] += 1;
+        });
+
+        return json({
+          today: {
+            sessions: (todayBookings ?? []).length,
+            revenue: (todayBookings ?? []).reduce((s: number, b: any) => s + b.price_ils, 0),
+          },
+          month: {
+            sessions: (monthBookings ?? []).length,
+            revenue: (monthBookings ?? []).reduce((s: number, b: any) => s + b.price_ils, 0),
+          },
+          last30: {
+            sessions: (paid ?? []).length,
+            revenue: (paid ?? []).reduce((s: number, b: any) => s + b.price_ils, 0),
+            byDay: revenueByDay,
+            byStation: stationCounts,
+          },
+          pending_checkouts: (pending ?? []).length,
+        });
+      }
+
+      // ==================== SETTINGS ====================
+      case "settings.get": {
+        const { data, error } = await supabase.from("site_settings").select("*");
+        if (error) throw error;
+        const obj: Record<string, any> = {};
+        (data ?? []).forEach((row: any) => (obj[row.key] = row.value));
+        return json({ settings: obj });
+      }
+
+      case "settings.set": {
+        const { key, value } = body;
+        if (!key) return json({ error: "Missing key" }, 400);
+        const { error } = await supabase
+          .from("site_settings")
+          .upsert({ key, value, updated_at: new Date().toISOString() });
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      default:
+        return json({ error: `Unknown action: ${action}` }, 400);
+    }
+  } catch (e) {
+    console.error("[admin]", action, e);
+    return json({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
+  }
+});
