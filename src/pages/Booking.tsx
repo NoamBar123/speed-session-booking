@@ -9,7 +9,7 @@ import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 
-const SESSION_PRICE = 1;
+const DEFAULT_SESSION_PRICE = 1;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
 
 const slotsForDate = (date: Date): string[] => {
@@ -30,6 +30,7 @@ const Booking = () => {
   const [stationType, setStationType] = useState<StationType>("formula");
   const [takenCounts, setTakenCounts] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(false);
+  const [sessionPrice, setSessionPrice] = useState<number>(DEFAULT_SESSION_PRICE);
 
   const days = useMemo(
     () => Array.from({ length: 14 }, (_, i) => addDays(startOfDay(new Date()), i)),
@@ -39,6 +40,21 @@ const Booking = () => {
   const dateKey = format(selectedDate, "yyyy-MM-dd");
   const slots = slotsForDate(selectedDate);
   const stationCount = STATION_META[stationType].count;
+
+  // Load session price from site_settings
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "session_price_ils")
+        .maybeSingle();
+      if (data?.value != null) {
+        const v = typeof data.value === "number" ? data.value : Number(data.value);
+        if (!isNaN(v) && v > 0) setSessionPrice(v);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     setLoading(true);
