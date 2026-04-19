@@ -14,14 +14,53 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocked_slots: {
+        Row: {
+          block_date: string
+          created_at: string
+          end_time: string | null
+          id: string
+          notes: string | null
+          reason: string
+          start_time: string | null
+          station_index: number | null
+          station_type: string | null
+        }
+        Insert: {
+          block_date: string
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          notes?: string | null
+          reason?: string
+          start_time?: string | null
+          station_index?: number | null
+          station_type?: string | null
+        }
+        Update: {
+          block_date?: string
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          notes?: string | null
+          reason?: string
+          start_time?: string | null
+          station_index?: number | null
+          station_type?: string | null
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           checkout_id: string | null
+          coupon_id: string | null
           created_at: string
+          discount_amount_ils: number
           guest_email: string | null
           guest_name: string | null
           guest_phone: string | null
           id: string
+          package_purchase_id: string | null
           payment_status: string
           price_ils: number
           session_date: string
@@ -34,11 +73,14 @@ export type Database = {
         }
         Insert: {
           checkout_id?: string | null
+          coupon_id?: string | null
           created_at?: string
+          discount_amount_ils?: number
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
           id?: string
+          package_purchase_id?: string | null
           payment_status?: string
           price_ils?: number
           session_date: string
@@ -51,11 +93,14 @@ export type Database = {
         }
         Update: {
           checkout_id?: string | null
+          coupon_id?: string | null
           created_at?: string
+          discount_amount_ils?: number
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
           id?: string
+          package_purchase_id?: string | null
           payment_status?: string
           price_ils?: number
           session_date?: string
@@ -66,13 +111,199 @@ export type Database = {
           stripe_session_id?: string | null
           user_id?: string | null
         }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_package_purchase_id_fkey"
+            columns: ["package_purchase_id"]
+            isOneToOne: false
+            referencedRelation: "package_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupon_redemptions: {
+        Row: {
+          checkout_id: string | null
+          coupon_id: string
+          customer_email: string | null
+          customer_phone: string | null
+          id: string
+          redeemed_at: string
+          user_id: string | null
+        }
+        Insert: {
+          checkout_id?: string | null
+          coupon_id: string
+          customer_email?: string | null
+          customer_phone?: string | null
+          id?: string
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          checkout_id?: string | null
+          coupon_id?: string
+          customer_email?: string | null
+          customer_phone?: string | null
+          id?: string
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_redemptions_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          discount_percent: number
+          expires_at: string | null
+          id: string
+          max_uses: number | null
+          one_per_customer: boolean
+          updated_at: string
+          used_count: number
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          discount_percent: number
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          one_per_customer?: boolean
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          discount_percent?: number
+          expires_at?: string | null
+          id?: string
+          max_uses?: number | null
+          one_per_customer?: boolean
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: []
+      }
+      package_purchases: {
+        Row: {
+          amount_paid_ils: number
+          checkout_id: string | null
+          created_at: string
+          customer_email: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          id: string
+          package_id: string
+          sessions_total: number
+          sessions_used: number
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          amount_paid_ils: number
+          checkout_id?: string | null
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          id?: string
+          package_id: string
+          sessions_total: number
+          sessions_used?: number
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_paid_ils?: number
+          checkout_id?: string | null
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          id?: string
+          package_id?: string
+          sessions_total?: number
+          sessions_used?: number
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "package_purchases_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      packages: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          display_order: number
+          id: string
+          name: string
+          price_ils: number
+          sessions_count: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          name: string
+          price_ils: number
+          sessions_count: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          name?: string
+          price_ils?: number
+          sessions_count?: number
+          updated_at?: string
+        }
         Relationships: []
       }
       pending_checkouts: {
         Row: {
           amount_ils: number
           checkout_id: string
+          coupon_id: string | null
           created_at: string
+          discount_amount_ils: number
           expires_at: string
           guest_email: string | null
           guest_name: string | null
@@ -85,7 +316,9 @@ export type Database = {
         Insert: {
           amount_ils: number
           checkout_id: string
+          coupon_id?: string | null
           created_at?: string
+          discount_amount_ils?: number
           expires_at?: string
           guest_email?: string | null
           guest_name?: string | null
@@ -98,7 +331,9 @@ export type Database = {
         Update: {
           amount_ils?: number
           checkout_id?: string
+          coupon_id?: string | null
           created_at?: string
+          discount_amount_ils?: number
           expires_at?: string
           guest_email?: string | null
           guest_name?: string | null
@@ -108,7 +343,15 @@ export type Database = {
           status?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pending_checkouts_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -137,6 +380,24 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
         }
         Relationships: []
       }
