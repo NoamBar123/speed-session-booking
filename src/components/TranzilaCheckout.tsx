@@ -18,6 +18,7 @@ interface Props {
   contactEmail?: string;
   items: CheckoutItem[];
   userId: string | null;
+  couponCode?: string | null;
   onPaid: () => void;
   onCancel: () => void;
   onUnavailable?: () => void;
@@ -34,6 +35,7 @@ const SecureCheckout = ({
   contactEmail,
   items,
   userId,
+  couponCode,
   onPaid,
   onCancel,
   onUnavailable,
@@ -49,17 +51,16 @@ const SecureCheckout = ({
       const { data, error } = await supabase.functions.invoke("tranzila-checkout", {
         body: {
           checkoutId,
-          amountIls,
           contactName,
           contactPhone,
           contactEmail,
           items,
           userId,
+          couponCode: couponCode ?? null,
         },
       });
       if (cancelled) return;
       if (error || !data?.iframeUrl) {
-        // Try to detect slot_unavailable from edge function response
         const msg = (data?.error || error?.message || "").toString();
         if (msg.includes("slot_unavailable")) {
           onUnavailable?.();
@@ -73,7 +74,7 @@ const SecureCheckout = ({
     return () => {
       cancelled = true;
     };
-  }, [checkoutId, amountIls, contactName, contactPhone, contactEmail, items, userId, onUnavailable]);
+  }, [checkoutId, contactName, contactPhone, contactEmail, items, userId, couponCode, onUnavailable]);
 
   // Poll the bookings table to detect payment confirmation
   useEffect(() => {

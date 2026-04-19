@@ -9,7 +9,7 @@ import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 
-const SESSION_PRICE = 1;
+const DEFAULT_SESSION_PRICE = 1;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
 
 const slotsForDate = (date: Date): string[] => {
@@ -30,6 +30,7 @@ const Booking = () => {
   const [stationType, setStationType] = useState<StationType>("formula");
   const [takenCounts, setTakenCounts] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(false);
+  const [sessionPrice, setSessionPrice] = useState<number>(DEFAULT_SESSION_PRICE);
 
   const days = useMemo(
     () => Array.from({ length: 14 }, (_, i) => addDays(startOfDay(new Date()), i)),
@@ -39,6 +40,21 @@ const Booking = () => {
   const dateKey = format(selectedDate, "yyyy-MM-dd");
   const slots = slotsForDate(selectedDate);
   const stationCount = STATION_META[stationType].count;
+
+  // Load session price from site_settings
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "session_price_ils")
+        .maybeSingle();
+      if (data?.value != null) {
+        const v = typeof data.value === "number" ? data.value : Number(data.value);
+        if (!isNaN(v) && v > 0) setSessionPrice(v);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -78,7 +94,7 @@ const Booking = () => {
             בחר <span className="text-gradient">עמדה, תאריך ושעה</span>
           </h1>
           <p className="text-muted-foreground mt-2">
-            כל סשן הוא 30 דקות · {SESSION_PRICE} ₪ לסשן · 8 עמדות במתחם.
+            כל סשן הוא 30 דקות · {sessionPrice} ₪ לסשן · 8 עמדות במתחם.
           </p>
           <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
             ✓ ניתן להזמין מספר עמדות לאותה שעה · תשלום מאובטח
@@ -235,7 +251,7 @@ const Booking = () => {
                               date: dateKey,
                               time,
                               stationType,
-                              price: SESSION_PRICE,
+                              price: sessionPrice,
                             })
                           }
                           aria-label="הוסף עמדה"

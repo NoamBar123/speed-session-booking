@@ -63,6 +63,37 @@ Deno.serve(async (req) => {
       });
     });
 
+    // Also include blocked slots
+    const { data: blocks } = await supabase
+      .from("blocked_slots")
+      .select("*")
+      .eq("block_date", date);
+
+    const STATION_CAPACITY: Record<string, number> = { formula: 3, gt: 3, motogp: 2 };
+
+    (blocks ?? []).forEach((b: any) => {
+      // Generate the slot list for the day
+      const day = new Date(date + "T00:00:00").getDay();
+      const startHour = day === 6 ? 12 : 17;
+      const endHour = 22;
+      const slots: string[] = [];
+      for (let h = startHour; h < endHour; h++) {
+        slots.push(`${String(h).padStart(2, "0")}:00`);
+        slots.push(`${String(h).padStart(2, "0")}:30`);
+      }
+      const stationTypes = b.station_type ? [b.station_type] : ["formula", "gt", "motogp"];
+      slots.forEach((time) => {
+        const t = time + ":00";
+        if (b.start_time && t < b.start_time) return;
+        if (b.end_time && t >= b.end_time) return;
+        stationTypes.forEach((st) => {
+          // If specific station_index, only block 1; otherwise block full capacity
+          const cnt = b.station_index ? 1 : STATION_CAPACITY[st] ?? 1;
+          for (let i = 0; i < cnt; i++) bump(date, time, st);
+        });
+      });
+    });
+
     return new Response(JSON.stringify({ counts }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

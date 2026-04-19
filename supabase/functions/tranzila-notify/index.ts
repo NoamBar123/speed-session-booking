@@ -111,12 +111,37 @@ Deno.serve(async (req) => {
       guest_name: pending.guest_name,
       guest_phone: pending.guest_phone,
       guest_email: pending.guest_email,
+      coupon_id: pending.coupon_id ?? null,
+      discount_amount_ils: pending.discount_amount_ils ?? 0,
     }));
 
     const { error: insertErr } = await supabase.from("bookings").insert(rows);
     if (insertErr) {
       console.error("[tranzila-notify] booking insert error:", insertErr);
       return new Response("db error", { status: 500, headers: corsHeaders });
+    }
+
+    // If a coupon was used, record redemption + bump used_count
+    if (pending.coupon_id) {
+      await supabase.from("coupon_redemptions").insert({
+        coupon_id: pending.coupon_id,
+        customer_email: pending.guest_email?.toLowerCase() ?? null,
+        customer_phone: pending.guest_phone ?? null,
+        user_id: pending.user_id,
+        checkout_id: checkoutId,
+      });
+      // Atomic increment via SQL function would be ideal; do best-effort here
+      const { data: c } = await supabase
+        .from("coupons")
+        .select("used_count")
+        .eq("id", pending.coupon_id)
+        .maybeSingle();
+      if (c) {
+        await supabase
+          .from("coupons")
+          .update({ used_count: (c.used_count ?? 0) + 1 })
+          .eq("id", pending.coupon_id);
+      }
     }
 
     await supabase
