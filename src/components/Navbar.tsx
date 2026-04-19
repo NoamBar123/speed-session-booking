@@ -5,7 +5,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import drsLogo from "@/assets/drs-logo.png";
+import drsLogo from "@/assets/drs-logo-light.png";
 
 const Navbar = () => {
   const { items } = useCart();
@@ -28,12 +28,12 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl bg-background/80 border-b border-border">
-      <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center group" aria-label="DRS - Drive & Ride Simulation">
+      <div className="container flex h-16 items-center justify-between gap-2">
+        <Link to="/" className="flex items-center group shrink-0" aria-label="DRS - Drive & Ride Simulation">
           <img
             src={drsLogo}
             alt="DRS - Drive & Ride Simulation"
-            className="h-10 md:h-12 w-auto object-contain drop-shadow-[0_0_12px_hsl(var(--primary)/0.25)] transition-transform group-hover:scale-105"
+            className="h-8 md:h-12 w-auto max-w-[120px] md:max-w-none object-contain drop-shadow-[0_0_12px_hsl(var(--primary)/0.25)] transition-transform group-hover:scale-105"
           />
         </Link>
 
