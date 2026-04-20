@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Lock, LogOut, Loader2, Calendar, Tag, Package, Ban, Users, BarChart3, Settings, Mail } from "lucide-react";
+import { Lock, LogOut, Loader2, Calendar, Tag, Package, Ban, Users, BarChart3, Settings, Mail, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ import CustomersTab from "@/components/admin/CustomersTab";
 import StatsTab from "@/components/admin/StatsTab";
 import SettingsTab from "@/components/admin/SettingsTab";
 import NewsletterTab from "@/components/admin/NewsletterTab";
+import GiftCardsTab from "@/components/admin/GiftCardsTab";
 
 const PASSWORD_KEY = "drs_admin_pwd";
 
@@ -136,6 +137,10 @@ const Admin = () => {
               <Ban className="h-3.5 w-3.5" />
               חסימות
             </TabsTrigger>
+            <TabsTrigger value="giftcards" className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-racing uppercase tracking-wider text-xs">
+              <Gift className="h-3.5 w-3.5" />
+              גיפט קארד
+            </TabsTrigger>
             <TabsTrigger value="newsletter" className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-racing uppercase tracking-wider text-xs">
               <Mail className="h-3.5 w-3.5" />
               מועדון
@@ -151,8 +156,9 @@ const Admin = () => {
           <TabsContent value="customers"><CustomersTab password={password} /></TabsContent>
           <TabsContent value="coupons"><CouponsTab password={password} /></TabsContent>
           <TabsContent value="packages"><PackagesTab password={password} /></TabsContent>
-          <TabsContent value="blocks"><BlocksTab password={password} /></TabsContent>
-          <TabsContent value="newsletter"><NewsletterTab password={password} /></TabsContent>
+            <TabsContent value="blocks"><BlocksTab password={password} /></TabsContent>
+            <TabsContent value="giftcards"><GiftCardsTab password={password} /></TabsContent>
+            <TabsContent value="newsletter"><NewsletterTab password={password} /></TabsContent>
           <TabsContent value="settings"><SettingsTab password={password} /></TabsContent>
         </Tabs>
       </main>
