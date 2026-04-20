@@ -99,7 +99,7 @@ const Booking = () => {
             בחר <span className="text-gradient">עמדה, תאריך ושעה</span>
           </h1>
           <p className="text-muted-foreground mt-2">
-            כל סשן הוא 30 דקות · {sessionPrice} ₪ לסשן · 8 עמדות במתחם.
+            סשנים של 30 דקות · עמדת Wheelie ברבע שעה · 11 עמדות במתחם.
           </p>
           <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
             ✓ ניתן להזמין מספר עמדות לאותה שעה · תשלום מאובטח
@@ -184,7 +184,9 @@ const Booking = () => {
         {/* Slots */}
         <div className="mb-10">
           <div className="flex items-center justify-between mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
-            <span>סשנים זמינים · {STATION_META[stationType].label}</span>
+            <span>
+              סשנים זמינים · {STATION_META[stationType].label} · {sessionDurationLabel} · {itemPrice}₪
+            </span>
             <span className="text-xs">
               {selectedDate.getDay() === 6 ? "12:00 – 22:00" : "17:00 – 22:00"}
             </span>
