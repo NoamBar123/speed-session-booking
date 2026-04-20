@@ -56,6 +56,16 @@ const Auth = () => {
           },
         });
         if (error) throw error;
+
+        // Subscribe to newsletter if opted in (non-blocking)
+        if (subscribeNewsletter) {
+          supabase.functions
+            .invoke("newsletter-subscribe", {
+              body: { email: data.email, full_name: data.full_name, source: "signup" },
+            })
+            .catch((err) => console.warn("[newsletter-subscribe]", err));
+        }
+
         toast.success("נרשמת בהצלחה! ברוך הבא 🏁");
       } else {
         const data = loginSchema.parse({
