@@ -1,4 +1,42 @@
-import { Gauge, Trophy, Users, Shield, Flag, Bike } from "lucide-react";
+import { Gauge, Trophy, Users, Shield, Flag, Bike, Plane, Zap } from "lucide-react";
+
+const stations = [
+  {
+    icon: Flag,
+    name: "עמדת F1",
+    tag: "Formula 1 · Assetto Corsa",
+    desc: "קוקפיט פורמולה עם הגה Direct Drive, מסכי טריפל קעורים ופדלים מקצועיים. תחושת נהיגה זהה לרכב מירוץ אמיתי במסלולי GRAND PRIX מכל העולם.",
+    price: "100₪ ל-30 דקות",
+  },
+  {
+    icon: Gauge,
+    name: "עמדת GT",
+    tag: "Sports / Touring · Assetto Corsa",
+    desc: "סימולטורי GT עם מושב ספורט, הגה מתקדם ופדלים בלאקים. מתאים לכל רמה — מתחרויות חברים ועד אימון של נהגים מקצועיים.",
+    price: "100₪ ל-30 דקות",
+  },
+  {
+    icon: Bike,
+    name: "סימולטור MotoGP",
+    tag: "Mototrainer · אופנוע אמיתי",
+    desc: "מהמתקדמים בעולם — מתבצע על אופנוע אמיתי שמגיע עד 60° השכבה. חוויה אותנטית של רוכב MotoGP, ללא סיכון של מסלול אמיתי.",
+    price: "מחיר מיוחד",
+  },
+  {
+    icon: Plane,
+    name: "סימולטור טיסה",
+    tag: "DCS · על בסיס עמדת GT",
+    desc: "2 עמדות טיסה הרצות על תוכנת DCS — סימולטור הטיסה המקצועי בעולם. העמדות מתלבשות על עמדות ה-GT שלנו, כך שתפיסת עמדה תפנה אחת מעמדות ה-GT.",
+    price: "200₪ לשעה",
+  },
+  {
+    icon: Zap,
+    name: "עמדת ווילי",
+    tag: "סוסון חשמלי · אדרנלין",
+    desc: "עמדה ייחודית עם סוסון חשמלי שמדמה תחושת ווילי אמיתית. אטרקציה מטורפת לאירועים ולכל מי שמחפש חוויה מסוג שונה.",
+    price: "מחיר מיוחד",
+  },
+];
 
 const features = [
   {
