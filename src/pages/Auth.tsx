@@ -25,6 +25,7 @@ const loginSchema = z.object({
 const Auth = () => {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [loading, setLoading] = useState(false);
+  const [subscribeNewsletter, setSubscribeNewsletter] = useState(true);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
