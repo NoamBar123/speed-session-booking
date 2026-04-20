@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check, MessageSquare } from "lucide-react";
+import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check, MessageSquare, Gift } from "lucide-react";
 import { format, parse } from "date-fns";
 import { he } from "date-fns/locale";
 import { z } from "zod";
