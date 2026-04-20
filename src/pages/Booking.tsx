@@ -12,14 +12,17 @@ import { Link } from "react-router-dom";
 const DEFAULT_SESSION_PRICE = 1;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
-const slotsForDate = (date: Date): string[] => {
+const slotsForDate = (date: Date, stationType: StationType): string[] => {
   const day = date.getDay();
   const startHour = day === 6 ? 12 : 17;
   const endHour = 22;
   const slots: string[] = [];
+  // Wheelie sessions are 15 minutes; everything else is 30 minutes
+  const stepMinutes = stationType === "wheelie" ? 15 : 30;
   for (let h = startHour; h < endHour; h++) {
-    slots.push(`${String(h).padStart(2, "0")}:00`);
-    slots.push(`${String(h).padStart(2, "0")}:30`);
+    for (let m = 0; m < 60; m += stepMinutes) {
+      slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+    }
   }
   return slots;
 };
@@ -38,8 +41,10 @@ const Booking = () => {
   );
 
   const dateKey = format(selectedDate, "yyyy-MM-dd");
-  const slots = slotsForDate(selectedDate);
+  const slots = slotsForDate(selectedDate, stationType);
   const stationCount = STATION_META[stationType].count;
+  const sessionDurationLabel = stationType === "wheelie" ? "15 דקות" : "30 דקות";
+  const itemPrice = STATION_META[stationType].priceOverride ?? sessionPrice;
 
   // Load session price from site_settings
   useEffect(() => {
@@ -94,7 +99,7 @@ const Booking = () => {
             בחר <span className="text-gradient">עמדה, תאריך ושעה</span>
           </h1>
           <p className="text-muted-foreground mt-2">
-            כל סשן הוא 30 דקות · {sessionPrice} ₪ לסשן · 8 עמדות במתחם.
+            סשנים של 30 דקות · עמדת Wheelie ברבע שעה · 11 עמדות במתחם.
           </p>
           <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
             ✓ ניתן להזמין מספר עמדות לאותה שעה · תשלום מאובטח
@@ -179,7 +184,9 @@ const Booking = () => {
         {/* Slots */}
         <div className="mb-10">
           <div className="flex items-center justify-between mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
-            <span>סשנים זמינים · {STATION_META[stationType].label}</span>
+            <span>
+              סשנים זמינים · {STATION_META[stationType].label} · {sessionDurationLabel} · {itemPrice}₪
+            </span>
             <span className="text-xs">
               {selectedDate.getDay() === 6 ? "12:00 – 22:00" : "17:00 – 22:00"}
             </span>
@@ -204,7 +211,6 @@ const Booking = () => {
                 const totalUsed = usedDb + inCart + crossUsed;
                 const remaining = stationCount - totalUsed;
                 const isFull = remaining <= 0 && inCart === 0;
-                const itemPrice = STATION_META[stationType].priceOverride ?? sessionPrice;
 
                 return (
                   <div
