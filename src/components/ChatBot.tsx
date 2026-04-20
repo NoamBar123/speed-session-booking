@@ -167,6 +167,22 @@ const ChatBot = () => {
     sessionIdRef.current = getOrCreateSessionId();
   };
 
+  const handleAddSuggestion = (msgIndex: number, s: CartSuggestion) => {
+    const meta = STATION_META[s.stationType];
+    const price = meta.priceOverride ?? sessionPrice;
+    const qty = Math.max(1, Math.min(meta.count, s.quantity || 1));
+    for (let i = 0; i < qty; i++) {
+      addOne({ date: s.date, time: s.time, stationType: s.stationType, price });
+    }
+    setMessages((prev) =>
+      prev.map((m, i) => (i === msgIndex ? { ...m, added: true } : m)),
+    );
+    toast({
+      title: "נוסף לעגלה ✓",
+      description: `${meta.emoji} ${meta.label} · ${s.date} · ${s.time}${qty > 1 ? ` × ${qty}` : ""}`,
+    });
+  };
+
   const suggestions = [
     "מה המחירים?",
     "מחר ב-19:00 פנוי לפורמולה?",
