@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
       .from("bookings")
       .select("session_date, session_time, station_type")
       .eq("session_date", date)
-      .eq("payment_status", "paid");
+      .in("payment_status", ["pending", "paid"]);
 
     (paidBookings ?? []).forEach((b: any) =>
       bump(b.session_date, b.session_time, b.station_type),

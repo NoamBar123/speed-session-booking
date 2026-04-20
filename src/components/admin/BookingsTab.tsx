@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { STATION_META, StationType } from "@/contexts/CartContext";
 import { adminCall } from "@/lib/adminApi";
 
-const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
+const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
 interface AdminBooking {
   id: string;
@@ -29,9 +29,11 @@ const slotsForDate = (date: Date): string[] => {
   const day = date.getDay();
   const startHour = day === 6 ? 12 : 17;
   const slots: string[] = [];
+  // 15-min grid so Wheelie 15-minute slots are visible too
   for (let h = startHour; h < 22; h++) {
-    slots.push(`${String(h).padStart(2, "0")}:00`);
-    slots.push(`${String(h).padStart(2, "0")}:30`);
+    for (let m = 0; m < 60; m += 15) {
+      slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+    }
   }
   return slots;
 };
@@ -86,7 +88,10 @@ export default function BookingsTab({ password }: { password: string }) {
   }, [bookings]);
 
   const stats = useMemo(() => {
-    const totalCapacity = slots.length * 8;
+    const totalStations = STATION_TYPES.reduce((s, st) => s + STATION_META[st].count, 0);
+    // Half-hour units across the day (wheelie 15-min slots aggregated)
+    const halfHourSlots = slots.length / 2;
+    const totalCapacity = halfHourSlots * totalStations;
     const taken = bookings.length;
     const revenue = bookings.reduce((s, b) => s + b.price_ils, 0);
     const occupancy = totalCapacity > 0 ? Math.round((taken / totalCapacity) * 100) : 0;

@@ -122,12 +122,12 @@ async function checkAvailability(
     counts[key] = (counts[key] ?? 0) + 1;
   };
 
-  // Paid bookings
+  // Confirmed bookings (pending payment OR paid — both hold the slot)
   const { data: paid } = await supabase
     .from("bookings")
     .select("session_time, station_type")
     .eq("session_date", date)
-    .eq("payment_status", "paid");
+    .in("payment_status", ["pending", "paid"]);
   (paid ?? []).forEach((b: any) => {
     bump(b.session_time.slice(0, 5), b.station_type);
     // Cross-blocking flight <-> gt
