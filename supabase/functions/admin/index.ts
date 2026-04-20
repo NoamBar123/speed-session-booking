@@ -467,6 +467,151 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
 
+      // ==================== GIFT CARDS ====================
+      case "giftcards.list": {
+        const { data, error } = await supabase
+          .from("gift_cards")
+          .select("*, packages(name)")
+          .order("created_at", { ascending: false })
+          .limit(500);
+        if (error) throw error;
+        return json({ giftcards: data ?? [] });
+      }
+
+      case "giftcards.create": {
+        // Manual creation by admin (e.g., gift to staff, comp). No payment required.
+        const {
+          package_id,
+          buyer_name,
+          buyer_email,
+          buyer_phone,
+          recipient_name,
+          recipient_email,
+          recipient_phone,
+          personal_message,
+          mark_paid,
+        } = body;
+        if (!package_id || !buyer_name) return json({ error: "Missing fields" }, 400);
+
+        const { data: pkg } = await supabase
+          .from("packages")
+          .select("id, name, sessions_count, price_ils")
+          .eq("id", package_id)
+          .maybeSingle();
+        if (!pkg) return json({ error: "Package not found" }, 404);
+
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const part = (n: number) =>
+          Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+        const code = `GIFT-${part(4)}-${part(4)}`;
+
+        const expiresAt = new Date();
+        expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+
+        const { data: card, error: insErr } = await supabase
+          .from("gift_cards")
+          .insert({
+            code,
+            package_id: pkg.id,
+            package_snapshot: {
+              name: pkg.name,
+              sessions_count: pkg.sessions_count,
+              price_ils: pkg.price_ils,
+            },
+            buyer_name: String(buyer_name).trim().slice(0, 100),
+            buyer_email: buyer_email ? String(buyer_email).trim().toLowerCase() : null,
+            buyer_phone: buyer_phone ? String(buyer_phone).trim().slice(0, 20) : null,
+            recipient_name: recipient_name ? String(recipient_name).trim().slice(0, 100) : null,
+            recipient_email: recipient_email ? String(recipient_email).trim().toLowerCase() : null,
+            recipient_phone: recipient_phone ? String(recipient_phone).trim().slice(0, 20) : null,
+            personal_message: personal_message ? String(personal_message).slice(0, 500) : null,
+            amount_paid_ils: pkg.price_ils,
+            sessions_total: pkg.sessions_count,
+            sessions_remaining: pkg.sessions_count,
+            checkout_id: `admin_gc_${crypto.randomUUID()}`,
+            payment_status: mark_paid ? "paid" : "pending",
+            status: "active",
+            expires_at: expiresAt.toISOString(),
+          })
+          .select("*")
+          .single();
+        if (insErr) throw insErr;
+        return json({ ok: true, card });
+      }
+
+      case "giftcards.cancel": {
+        const { id } = body;
+        if (!id) return json({ error: "Missing id" }, 400);
+        const { error } = await supabase
+          .from("gift_cards")
+          .update({ status: "cancelled" })
+          .eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      case "giftcards.markPaid": {
+        const { id } = body;
+        if (!id) return json({ error: "Missing id" }, 400);
+        const { error } = await supabase
+          .from("gift_cards")
+          .update({ payment_status: "paid" })
+          .eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      // ==================== ADMIN QUICK BOOKING (תפוס עמדה) ====================
+      case "bookings.adminCreate": {
+        const {
+          session_date,
+          session_time,
+          station_type,
+          station_index,
+          customer_name,
+          customer_phone,
+          customer_email,
+          notes,
+          price_ils,
+        } = body;
+        if (!session_date || !session_time || !station_type) {
+          return json({ error: "Missing required fields" }, 400);
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(session_date)) {
+          return json({ error: "Invalid date" }, 400);
+        }
+
+        let priceToUse = price_ils != null ? Number(price_ils) : 0;
+        if (priceToUse <= 0) {
+          const { data: setting } = await supabase
+            .from("site_settings")
+            .select("value")
+            .eq("key", "session_price_ils")
+            .maybeSingle();
+          priceToUse =
+            (setting?.value && typeof setting.value === "object" && "amount" in setting.value
+              ? Number((setting.value as any).amount)
+              : Number(setting?.value)) || 100;
+        }
+
+        const { error } = await supabase.from("bookings").insert({
+          session_date,
+          session_time,
+          station_type,
+          station_index: Number(station_index ?? 1),
+          guest_name: customer_name ? String(customer_name).trim().slice(0, 100) : "אדמין",
+          guest_phone: customer_phone ? String(customer_phone).trim().slice(0, 20) : null,
+          guest_email: customer_email ? String(customer_email).trim().toLowerCase() : null,
+          notes: notes ? String(notes).slice(0, 500) : "נתפס ע״י אדמין",
+          price_ils: priceToUse,
+          status: "confirmed",
+          payment_status: "paid",
+          checkout_id: `admin_${crypto.randomUUID()}`,
+        });
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
       default:
         return json({ error: `Unknown action: ${action}` }, 400);
     }
