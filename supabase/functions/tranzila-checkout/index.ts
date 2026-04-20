@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
       items,
       userId,
       couponCode,
+      giftCardCode,
       notes,
     } = await req.json();
 
@@ -198,14 +199,66 @@ Deno.serve(async (req) => {
       discountAmount = Math.floor((baseTotal * coupon.discount_percent) / 100);
     }
 
-    const finalAmount = Math.max(1, baseTotal - discountAmount);
+    const afterCoupon = Math.max(0, baseTotal - discountAmount);
+
+    // Gift card validation + deduction (covers up to N most-expensive sessions)
+    let giftCardId: string | null = null;
+    let giftCardSessionsUsed = 0;
+    let giftCardDiscount = 0;
+    if (giftCardCode) {
+      const normalized = String(giftCardCode).trim().toUpperCase();
+      const { data: card } = await supabase
+        .from("gift_cards")
+        .select("*")
+        .ilike("code", normalized)
+        .maybeSingle();
+      if (!card) {
+        return new Response(JSON.stringify({ error: "invalid_gift_card" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (card.payment_status !== "paid" || card.status !== "active") {
+        return new Response(JSON.stringify({ error: "inactive_gift_card" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (card.expires_at && new Date(card.expires_at).getTime() < Date.now()) {
+        return new Response(JSON.stringify({ error: "expired_gift_card" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const remaining = card.sessions_remaining ?? 0;
+      if (remaining < 1) {
+        return new Response(JSON.stringify({ error: "gift_card_empty" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      giftCardId = card.id;
+      giftCardSessionsUsed = Math.min(remaining, itemsWithIndex.length);
+      // Deduct most-expensive sessions first to maximize value for the customer
+      const sortedPrices = itemsWithIndex
+        .map((it) => it.price)
+        .sort((a, b) => b - a);
+      // Apply coupon proportionally to remaining session prices, then deduct gift card sessions.
+      // Simple model: gift card removes the value of the top N sessions after coupon.
+      const couponMultiplier = baseTotal > 0 ? afterCoupon / baseTotal : 1;
+      giftCardDiscount = sortedPrices
+        .slice(0, giftCardSessionsUsed)
+        .reduce((s, p) => s + Math.round(p * couponMultiplier), 0);
+    }
+
+    const finalAmount = Math.max(0, afterCoupon - giftCardDiscount);
 
     // Sanitize notes (max 500 chars, plain text)
     const cleanNotes = typeof notes === "string"
       ? notes.trim().slice(0, 500) || null
       : null;
 
-    // Persist pending checkout
+    // Persist pending checkout (record gift card linkage so notify webhook can redeem)
     const { error: insertErr } = await supabase.from("pending_checkouts").insert({
       checkout_id: checkoutId,
       user_id: userId ?? null,
@@ -216,6 +269,9 @@ Deno.serve(async (req) => {
       items: itemsWithIndex,
       coupon_id: couponId,
       discount_amount_ils: discountAmount,
+      gift_card_id: giftCardId,
+      gift_card_sessions_used: giftCardSessionsUsed,
+      gift_card_discount_ils: giftCardDiscount,
       notes: cleanNotes,
     });
     if (insertErr) {
@@ -224,6 +280,92 @@ Deno.serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // ===== Free checkout (gift card covers everything) =====
+    // Skip Tranzila entirely: create bookings, redeem gift card, mark complete.
+    if (finalAmount === 0) {
+      const rows = itemsWithIndex.map((it) => ({
+        user_id: userId ?? null,
+        session_date: it.date,
+        session_time: it.time,
+        station_type: it.stationType,
+        station_index: it.station_index,
+        price_ils: it.price,
+        payment_status: "paid",
+        checkout_id: checkoutId,
+        guest_name: contactName || null,
+        guest_phone: contactPhone || null,
+        guest_email: contactEmail || null,
+        coupon_id: couponId,
+        discount_amount_ils: discountAmount,
+        gift_card_id: giftCardId,
+        notes: cleanNotes,
+      }));
+      const { error: bookingErr } = await supabase.from("bookings").insert(rows);
+      if (bookingErr) {
+        console.error("[tranzila-checkout] free checkout booking error:", bookingErr);
+        return new Response(JSON.stringify({ error: "internal error" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (giftCardId && giftCardSessionsUsed > 0) {
+        const { data: card } = await supabase
+          .from("gift_cards")
+          .select("sessions_remaining")
+          .eq("id", giftCardId)
+          .maybeSingle();
+        const newRemaining = Math.max(0, (card?.sessions_remaining ?? 0) - giftCardSessionsUsed);
+        await supabase
+          .from("gift_cards")
+          .update({
+            sessions_remaining: newRemaining,
+            status: newRemaining === 0 ? "redeemed" : "active",
+            redeemed_at: newRemaining === 0 ? new Date().toISOString() : null,
+            redeemed_by_user_id: userId ?? null,
+          })
+          .eq("id", giftCardId);
+        await supabase.from("gift_card_redemptions").insert({
+          gift_card_id: giftCardId,
+          user_id: userId ?? null,
+          recipient_name: contactName || null,
+          recipient_email: contactEmail || null,
+          recipient_phone: contactPhone || null,
+        });
+      }
+
+      if (couponId) {
+        await supabase.from("coupon_redemptions").insert({
+          coupon_id: couponId,
+          customer_email: contactEmail?.toLowerCase() ?? null,
+          customer_phone: contactPhone ?? null,
+          user_id: userId ?? null,
+          checkout_id: checkoutId,
+        });
+        const { data: c } = await supabase
+          .from("coupons")
+          .select("used_count")
+          .eq("id", couponId)
+          .maybeSingle();
+        if (c) {
+          await supabase
+            .from("coupons")
+            .update({ used_count: (c.used_count ?? 0) + 1 })
+            .eq("id", couponId);
+        }
+      }
+
+      await supabase
+        .from("pending_checkouts")
+        .update({ status: "completed" })
+        .eq("checkout_id", checkoutId);
+
+      return new Response(
+        JSON.stringify({ free: true, finalAmount: 0, discountAmount, giftCardDiscount }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
     const supplier = Deno.env.get("TRANZILA_SUPPLIER");
@@ -254,7 +396,7 @@ Deno.serve(async (req) => {
     const iframeUrl = `https://direct.tranzila.com/${supplier}/iframenew.php?${params.toString()}`;
 
     return new Response(
-      JSON.stringify({ iframeUrl, finalAmount, discountAmount }),
+      JSON.stringify({ iframeUrl, finalAmount, discountAmount, giftCardDiscount }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {

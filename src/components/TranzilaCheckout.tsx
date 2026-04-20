@@ -19,6 +19,7 @@ interface Props {
   items: CheckoutItem[];
   userId: string | null;
   couponCode?: string | null;
+  giftCardCode?: string | null;
   notes?: string | null;
   onPaid: () => void;
   onCancel: () => void;
@@ -37,6 +38,7 @@ const SecureCheckout = ({
   items,
   userId,
   couponCode,
+  giftCardCode,
   notes,
   onPaid,
   onCancel,
@@ -59,6 +61,7 @@ const SecureCheckout = ({
           items,
           userId,
           couponCode: couponCode ?? null,
+          giftCardCode: giftCardCode ?? null,
           notes: notes ?? null,
         },
       });
@@ -77,7 +80,7 @@ const SecureCheckout = ({
     return () => {
       cancelled = true;
     };
-  }, [checkoutId, contactName, contactPhone, contactEmail, items, userId, couponCode, notes, onUnavailable]);
+  }, [checkoutId, contactName, contactPhone, contactEmail, items, userId, couponCode, giftCardCode, notes, onUnavailable]);
 
   // Poll the bookings table to detect payment confirmation
   useEffect(() => {

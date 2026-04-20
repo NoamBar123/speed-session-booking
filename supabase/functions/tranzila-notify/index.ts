@@ -152,6 +152,7 @@ Deno.serve(async (req) => {
       guest_email: pending.guest_email,
       coupon_id: pending.coupon_id ?? null,
       discount_amount_ils: pending.discount_amount_ils ?? 0,
+      gift_card_id: pending.gift_card_id ?? null,
       notes: pending.notes ?? null,
     }));
 
@@ -159,6 +160,33 @@ Deno.serve(async (req) => {
     if (insertErr) {
       console.error("[tranzila-notify] booking insert error:", insertErr);
       return new Response("db error", { status: 500, headers: corsHeaders });
+    }
+
+    // If a gift card was used, deduct sessions + record redemption
+    if (pending.gift_card_id && (pending.gift_card_sessions_used ?? 0) > 0) {
+      const { data: card } = await supabase
+        .from("gift_cards")
+        .select("sessions_remaining")
+        .eq("id", pending.gift_card_id)
+        .maybeSingle();
+      const used = pending.gift_card_sessions_used as number;
+      const newRemaining = Math.max(0, (card?.sessions_remaining ?? 0) - used);
+      await supabase
+        .from("gift_cards")
+        .update({
+          sessions_remaining: newRemaining,
+          status: newRemaining === 0 ? "redeemed" : "active",
+          redeemed_at: newRemaining === 0 ? new Date().toISOString() : null,
+          redeemed_by_user_id: pending.user_id ?? null,
+        })
+        .eq("id", pending.gift_card_id);
+      await supabase.from("gift_card_redemptions").insert({
+        gift_card_id: pending.gift_card_id,
+        user_id: pending.user_id ?? null,
+        recipient_name: pending.guest_name ?? null,
+        recipient_email: pending.guest_email ?? null,
+        recipient_phone: pending.guest_phone ?? null,
+      });
     }
 
     // If a coupon was used, record redemption + bump used_count

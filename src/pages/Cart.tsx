@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check, MessageSquare } from "lucide-react";
+import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check, MessageSquare, Gift } from "lucide-react";
 import { format, parse } from "date-fns";
 import { he } from "date-fns/locale";
 import { z } from "zod";
@@ -27,6 +27,13 @@ interface AppliedCoupon {
   discount_percent: number;
 }
 
+interface AppliedGiftCard {
+  id: string;
+  code: string;
+  sessions_remaining: number;
+  package_name: string | null;
+}
+
 const Cart = () => {
   const { items, remove, clear, total } = useCart();
   const { user } = useAuth();
@@ -36,6 +43,9 @@ const Cart = () => {
   const [couponInput, setCouponInput] = useState("");
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [giftCardInput, setGiftCardInput] = useState("");
+  const [applyingGiftCard, setApplyingGiftCard] = useState(false);
+  const [giftCard, setGiftCard] = useState<AppliedGiftCard | null>(null);
   const [notes, setNotes] = useState("");
   const [checkoutSession, setCheckoutSession] = useState<{
     checkoutId: string;
@@ -44,13 +54,28 @@ const Cart = () => {
     email?: string;
     amount: number;
     couponCode: string | null;
+    giftCardCode: string | null;
     notes: string | null;
     items: Array<{ date: string; time: string; stationType: string; price: number }>;
     userId: string | null;
   } | null>(null);
 
   const discount = coupon ? Math.floor((total * coupon.discount_percent) / 100) : 0;
-  const finalTotal = Math.max(1, total - discount);
+  const afterCoupon = Math.max(0, total - discount);
+
+  // Gift card covers up to N sessions (most expensive first) of the post-coupon prices
+  const giftCardSessionsUsed = giftCard
+    ? Math.min(giftCard.sessions_remaining, items.length)
+    : 0;
+  const giftCardDiscount = (() => {
+    if (!giftCard || items.length === 0) return 0;
+    const couponMult = total > 0 ? afterCoupon / total : 1;
+    const prices = items.map((i) => i.price).sort((a, b) => b - a);
+    return prices
+      .slice(0, giftCardSessionsUsed)
+      .reduce((s, p) => s + Math.round(p * couponMult), 0);
+  })();
+  const finalTotal = Math.max(0, afterCoupon - giftCardDiscount);
 
   const applyCoupon = async () => {
     const code = couponInput.trim();
@@ -69,6 +94,31 @@ const Cart = () => {
       toast.success(`קופון הוחל! ${data.discount_percent}% הנחה`);
     } finally {
       setApplyingCoupon(false);
+    }
+  };
+
+  const applyGiftCard = async () => {
+    const code = giftCardInput.trim();
+    if (!code) return;
+    setApplyingGiftCard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("giftcard-validate", {
+        body: { code },
+      });
+      if (error || !data?.valid) {
+        toast.error(data?.reason || "כרטיס מתנה לא תקין");
+        setGiftCard(null);
+        return;
+      }
+      setGiftCard({
+        id: data.card.id,
+        code: data.card.code,
+        sessions_remaining: data.card.sessions_remaining,
+        package_name: data.card.package_name,
+      });
+      toast.success(`כרטיס מתנה הוחל! ${data.card.sessions_remaining} סשנים זמינים`);
+    } finally {
+      setApplyingGiftCard(false);
     }
   };
 
@@ -109,6 +159,40 @@ const Cart = () => {
       price: i.price,
     }));
 
+    // If gift card covers everything (final amount = 0), call checkout directly to create bookings
+    if (finalTotal === 0) {
+      try {
+        const { data, error } = await supabase.functions.invoke("tranzila-checkout", {
+          body: {
+            checkoutId,
+            contactName,
+            contactPhone,
+            contactEmail,
+            items: payload,
+            userId: user?.id ?? null,
+            couponCode: coupon?.code ?? null,
+            giftCardCode: giftCard?.code ?? null,
+            notes: notes.trim() || null,
+          },
+        });
+        if (error || !data?.free) {
+          toast.error(data?.error || "שגיאה ביצירת ההזמנה");
+          return;
+        }
+        clear();
+        setCoupon(null);
+        setCouponInput("");
+        setGiftCard(null);
+        setGiftCardInput("");
+        setNotes("");
+        toast.success("ההזמנה אושרה! נתראה במסלול 🏁");
+        navigate(user ? "/account" : "/");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     setCheckoutSession({
       checkoutId,
       name: contactName,
@@ -116,6 +200,7 @@ const Cart = () => {
       email: contactEmail,
       amount: finalTotal,
       couponCode: coupon?.code ?? null,
+      giftCardCode: giftCard?.code ?? null,
       notes: notes.trim() || null,
       items: payload,
       userId: user?.id ?? null,
@@ -128,6 +213,8 @@ const Cart = () => {
     clear();
     setCoupon(null);
     setCouponInput("");
+    setGiftCard(null);
+    setGiftCardInput("");
     setNotes("");
     toast.success("התשלום בוצע בהצלחה! נתראה במסלול 🏁");
     navigate(user ? "/account" : "/");
@@ -302,6 +389,58 @@ const Cart = () => {
               )}
             </div>
 
+            {/* Gift Card */}
+            <div className="bg-card border border-border p-6 mb-6">
+              <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
+                <Gift className="h-4 w-4" />
+                כרטיס מתנה
+              </div>
+              {giftCard ? (
+                <div className="flex items-center justify-between bg-primary/10 border border-primary/40 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-primary" />
+                    <div>
+                      <div className="font-display text-base font-mono">{giftCard.code}</div>
+                      <div className="text-xs text-muted-foreground">
+                        מכסה {giftCardSessionsUsed} מתוך {items.length} סשנים · חיסכון {giftCardDiscount} ₪
+                        {giftCard.sessions_remaining > giftCardSessionsUsed && (
+                          <> · ישארו {giftCard.sessions_remaining - giftCardSessionsUsed} בכרטיס</>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghostDark"
+                    size="icon"
+                    onClick={() => {
+                      setGiftCard(null);
+                      setGiftCardInput("");
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="GIFT-XXXX-XXXX"
+                    value={giftCardInput}
+                    onChange={(e) => setGiftCardInput(e.target.value.toUpperCase())}
+                    maxLength={50}
+                    className="font-mono"
+                  />
+                  <Button
+                    type="button"
+                    variant="racing-outline"
+                    onClick={applyGiftCard}
+                    disabled={applyingGiftCard || !giftCardInput.trim()}
+                  >
+                    {applyingGiftCard ? <Loader2 className="h-4 w-4 animate-spin" /> : "החל"}
+                  </Button>
+                </div>
+              )}
+            </div>
+
             {/* Notes */}
             <div className="bg-card border border-border p-6 mb-6">
               <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
@@ -334,6 +473,12 @@ const Cart = () => {
                   <span className="font-display text-lg">−{discount} ₪</span>
                 </div>
               )}
+              {giftCardDiscount > 0 && (
+                <div className="flex items-center justify-between text-sm text-primary">
+                  <span className="font-racing uppercase tracking-wider">כרטיס מתנה ({giftCardSessionsUsed} סשנים)</span>
+                  <span className="font-display text-lg">−{giftCardDiscount} ₪</span>
+                </div>
+              )}
               <div className="border-t border-border pt-3 flex items-center justify-between">
                 <span className="font-racing uppercase tracking-wider text-muted-foreground">
                   סה״כ לתשלום
@@ -349,13 +494,15 @@ const Cart = () => {
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
+                ) : finalTotal === 0 ? (
+                  <Check className="h-4 w-4" />
                 ) : (
                   <CreditCard className="h-4 w-4" />
                 )}
-                שלם {finalTotal} ₪
+                {finalTotal === 0 ? "אשר הזמנה (חינם)" : `שלם ${finalTotal} ₪`}
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3 font-racing uppercase tracking-wider">
-                סליקה מאובטחת SSL
+                {finalTotal === 0 ? "כוסה במלואו ע״י כרטיס מתנה" : "סליקה מאובטחת SSL"}
               </p>
             </div>
           </>
@@ -372,6 +519,7 @@ const Cart = () => {
           items={checkoutSession.items}
           userId={checkoutSession.userId}
           couponCode={checkoutSession.couponCode}
+          giftCardCode={checkoutSession.giftCardCode}
           notes={checkoutSession.notes}
           onPaid={handlePaid}
           onCancel={handleCancelCheckout}
