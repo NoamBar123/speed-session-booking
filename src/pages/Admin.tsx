@@ -156,8 +156,9 @@ const Admin = () => {
           <TabsContent value="customers"><CustomersTab password={password} /></TabsContent>
           <TabsContent value="coupons"><CouponsTab password={password} /></TabsContent>
           <TabsContent value="packages"><PackagesTab password={password} /></TabsContent>
-          <TabsContent value="blocks"><BlocksTab password={password} /></TabsContent>
-          <TabsContent value="newsletter"><NewsletterTab password={password} /></TabsContent>
+            <TabsContent value="blocks"><BlocksTab password={password} /></TabsContent>
+            <TabsContent value="giftcards"><GiftCardsTab password={password} /></TabsContent>
+            <TabsContent value="newsletter"><NewsletterTab password={password} /></TabsContent>
           <TabsContent value="settings"><SettingsTab password={password} /></TabsContent>
         </Tabs>
       </main>
