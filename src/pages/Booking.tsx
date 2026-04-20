@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 
 const DEFAULT_SESSION_PRICE = 1;
-const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
+const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
 const slotsForDate = (date: Date): string[] => {
   const day = date.getDay();

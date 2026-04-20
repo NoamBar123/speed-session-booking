@@ -1,14 +1,16 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
-export type StationType = "formula" | "gt" | "motogp";
+export type StationType = "formula" | "gt" | "motogp" | "flight" | "wheelie";
 
 export const STATION_META: Record<
   StationType,
-  { label: string; short: string; count: number; emoji: string }
+  { label: string; short: string; count: number; emoji: string; priceOverride?: number }
 > = {
   formula: { label: "פורמולה", short: "F1", count: 3, emoji: "🏎️" },
   gt: { label: "GT", short: "GT", count: 3, emoji: "🚗" },
   motogp: { label: "MotoGP", short: "MOTO", count: 2, emoji: "🏍️" },
+  flight: { label: "טיסה DCS", short: "DCS", count: 2, emoji: "✈️", priceOverride: 200 },
+  wheelie: { label: "Wheelie", short: "WHL", count: 1, emoji: "⚡" },
 };
 
 export interface CartItem {
