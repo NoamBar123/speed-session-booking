@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format, addDays, startOfDay } from "date-fns";
 import { he } from "date-fns/locale";
-import { Calendar as CalendarIcon, Phone, RefreshCw, Trash2, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, Phone, RefreshCw, Trash2, Loader2, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ interface AdminBooking {
   customer_phone: string | null;
   customer_email: string | null;
   is_guest: boolean;
+  notes: string | null;
 }
 
 const slotsForDate = (date: Date): string[] => {
@@ -225,6 +226,15 @@ export default function BookingsTab({ password }: { password: string }) {
                                 </Badge>
                               )}
                             </div>
+                            {b.notes && (
+                              <div
+                                className="flex items-start gap-1 text-[10px] text-accent bg-accent/10 px-1.5 py-1 border-r-2 border-accent"
+                                title={b.notes}
+                              >
+                                <MessageSquare className="h-2.5 w-2.5 shrink-0 mt-0.5" />
+                                <span className="line-clamp-2">{b.notes}</span>
+                              </div>
+                            )}
                             <button
                               onClick={() => cancelBooking(b.id)}
                               className="text-[10px] text-destructive hover:underline flex items-center gap-1"

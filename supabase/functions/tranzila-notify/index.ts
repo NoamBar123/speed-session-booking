@@ -113,6 +113,7 @@ Deno.serve(async (req) => {
       guest_email: pending.guest_email,
       coupon_id: pending.coupon_id ?? null,
       discount_amount_ils: pending.discount_amount_ils ?? 0,
+      notes: pending.notes ?? null,
     }));
 
     const { error: insertErr } = await supabase.from("bookings").insert(rows);

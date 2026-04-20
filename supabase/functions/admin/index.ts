@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
         const { data: bookings, error } = await supabase
           .from("bookings")
           .select(
-            "id, session_date, session_time, station_type, station_index, price_ils, status, payment_status, guest_name, guest_phone, guest_email, user_id, created_at, coupon_id, package_purchase_id, discount_amount_ils"
+            "id, session_date, session_time, station_type, station_index, price_ils, status, payment_status, guest_name, guest_phone, guest_email, user_id, created_at, coupon_id, package_purchase_id, discount_amount_ils, notes"
           )
           .eq("session_date", date)
           .in("payment_status", ["pending", "paid"])

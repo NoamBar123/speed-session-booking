@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check } from "lucide-react";
+import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check, MessageSquare } from "lucide-react";
 import { format, parse } from "date-fns";
 import { he } from "date-fns/locale";
 import { z } from "zod";
@@ -10,6 +10,7 @@ import TranzilaCheckout from "@/components/TranzilaCheckout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useCart, STATION_META } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +36,7 @@ const Cart = () => {
   const [couponInput, setCouponInput] = useState("");
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [notes, setNotes] = useState("");
   const [checkoutSession, setCheckoutSession] = useState<{
     checkoutId: string;
     name: string;
@@ -42,6 +44,7 @@ const Cart = () => {
     email?: string;
     amount: number;
     couponCode: string | null;
+    notes: string | null;
     items: Array<{ date: string; time: string; stationType: string; price: number }>;
     userId: string | null;
   } | null>(null);
@@ -113,6 +116,7 @@ const Cart = () => {
       email: contactEmail,
       amount: finalTotal,
       couponCode: coupon?.code ?? null,
+      notes: notes.trim() || null,
       items: payload,
       userId: user?.id ?? null,
     });
@@ -124,6 +128,7 @@ const Cart = () => {
     clear();
     setCoupon(null);
     setCouponInput("");
+    setNotes("");
     toast.success("התשלום בוצע בהצלחה! נתראה במסלול 🏁");
     navigate(user ? "/account" : "/");
   };
@@ -297,6 +302,25 @@ const Cart = () => {
               )}
             </div>
 
+            {/* Notes */}
+            <div className="bg-card border border-border p-6 mb-6">
+              <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
+                <MessageSquare className="h-4 w-4" />
+                הערות להזמנה (אופציונלי)
+              </div>
+              <Textarea
+                placeholder="לדוגמה: יום הולדת ליובל, חגיגה של 5 חברים, הוספת בלון..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value.slice(0, 500))}
+                maxLength={500}
+                rows={3}
+                className="resize-none"
+              />
+              <div className="text-xs text-muted-foreground mt-1 text-left font-racing">
+                {notes.length}/500
+              </div>
+            </div>
+
             <div className="bg-card border-2 border-primary p-6 shadow-red space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-racing uppercase tracking-wider text-muted-foreground">
@@ -348,6 +372,7 @@ const Cart = () => {
           items={checkoutSession.items}
           userId={checkoutSession.userId}
           couponCode={checkoutSession.couponCode}
+          notes={checkoutSession.notes}
           onPaid={handlePaid}
           onCancel={handleCancelCheckout}
           onUnavailable={() => {
