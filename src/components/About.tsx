@@ -129,11 +129,7 @@ const About = () => {
           ))}
         </div>
 
-        <div className="mb-14 p-5 bg-card/50 border-r-4 border-primary text-sm text-muted-foreground leading-relaxed">
-          <span className="text-foreground font-semibold">לתשומת לבכם:</span>{" "}
-          עמדות הטיסה (DCS) רצות פיזית על עמדות ה-GT — לכן הזמנת עמדת טיסה תפוס
-          אחת מעמדות ה-GT הזמינות באותו זמן.
-        </div>
+
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {features.map(({ icon: Icon, title, desc }, i) => (

@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 
 const DEFAULT_SESSION_PRICE = 1;
-const STATION_TYPES: StationType[] = ["formula", "gt", "motogp"];
+const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
 const slotsForDate = (date: Date): string[] => {
   const day = date.getDay();
@@ -106,7 +106,7 @@ const Booking = () => {
           <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
             סוג עמדה
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
             {STATION_TYPES.map((st) => {
               const meta = STATION_META[st];
               const active = stationType === st;
@@ -114,23 +114,28 @@ const Booking = () => {
                 <button
                   key={st}
                   onClick={() => setStationType(st)}
-                  className={`p-4 border-2 transition-all text-center ${
+                  className={`p-3 sm:p-4 border-2 transition-all text-center ${
                     active
                       ? "bg-gradient-red border-primary text-primary-foreground shadow-red"
                       : "bg-card border-border hover:border-primary/60"
                   }`}
                 >
                   <div className="text-2xl mb-1">{meta.emoji}</div>
-                  <div className="font-display text-base sm:text-lg uppercase leading-tight">
+                  <div className="font-display text-sm sm:text-lg uppercase leading-tight">
                     {meta.label}
                   </div>
                   <div className="text-[10px] font-racing uppercase tracking-widest opacity-80 mt-1">
-                    {meta.count} עמדות
+                    {meta.priceOverride ? `${meta.priceOverride}₪/שעה` : `${meta.count} עמדות`}
                   </div>
                 </button>
               );
             })}
           </div>
+          {(stationType === "flight" || stationType === "gt") && (
+            <p className="mt-3 text-[11px] font-racing uppercase tracking-wider text-accent">
+              ✈️ עמדת טיסה (DCS) רצה על עמדת GT — הזמנה אחת תופסת עמדת GT אחת.
+            </p>
+          )}
         </div>
 
         {/* Date picker */}
@@ -187,9 +192,19 @@ const Booking = () => {
                 const slotKey = `${dateKey}_${time}_${stationType}`;
                 const usedDb = takenCounts.get(slotKey) ?? 0;
                 const inCart = countForSlot(slotKey);
-                const totalUsed = usedDb + inCart;
+
+                // Flight runs on GT hardware — cross-block GT and flight at the same slot
+                let crossUsed = 0;
+                if (stationType === "gt" || stationType === "flight") {
+                  const otherType = stationType === "gt" ? "flight" : "gt";
+                  const otherKey = `${dateKey}_${time}_${otherType}`;
+                  crossUsed = (takenCounts.get(otherKey) ?? 0) + countForSlot(otherKey);
+                }
+
+                const totalUsed = usedDb + inCart + crossUsed;
                 const remaining = stationCount - totalUsed;
                 const isFull = remaining <= 0 && inCart === 0;
+                const itemPrice = STATION_META[stationType].priceOverride ?? sessionPrice;
 
                 return (
                   <div
@@ -251,7 +266,7 @@ const Booking = () => {
                               date: dateKey,
                               time,
                               stationType,
-                              price: sessionPrice,
+                              price: itemPrice,
                             })
                           }
                           aria-label="הוסף עמדה"
