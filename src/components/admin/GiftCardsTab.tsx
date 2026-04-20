@@ -39,7 +39,11 @@ interface Pack {
 }
 
 const emptyForm = {
+  mode: "package" as "package" | "custom",
   package_id: "",
+  custom_sessions: 1,
+  custom_price_ils: 0,
+  custom_name: "",
   buyer_name: "",
   buyer_email: "",
   buyer_phone: "",
