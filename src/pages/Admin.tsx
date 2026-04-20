@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Lock, LogOut, Loader2, Calendar, Tag, Package, Ban, Users, BarChart3, Settings, Mail } from "lucide-react";
+import { Lock, LogOut, Loader2, Calendar, Tag, Package, Ban, Users, BarChart3, Settings, Mail, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
