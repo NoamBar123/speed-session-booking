@@ -54,6 +54,39 @@ const About = () => {
           </div>
         </div>
 
+        <div className="mb-14 grid lg:grid-cols-2 gap-6">
+          <div className="relative p-8 bg-card border border-border overflow-hidden">
+            <div className="absolute top-0 right-0 h-1 w-20 bg-gradient-red" />
+            <Flag className="h-9 w-9 text-primary mb-4" />
+            <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-2">
+              הסימולטורים שלנו · Restech & Mototrainer
+            </div>
+            <h3 className="font-display text-2xl md:text-3xl uppercase mb-3">סימולטור הנהיגה</h3>
+            <p className="text-muted-foreground leading-relaxed mb-3">
+              במרכז המוטורי שלנו קיימים שני אולמות סימולטורים — אחד לרכיבה והשני לנהיגה.
+              בשניהם תוכלו להתנסות במבחר מסלולי <span className="text-foreground font-semibold">GRAND PRIX</span> מכל העולם.
+            </p>
+            <p className="text-muted-foreground leading-relaxed">
+              סימולטור הנהיגה מבוסס על תוכנת <span className="text-foreground font-semibold">Assetto Corsa</span>,
+              עם הגה Direct Drive המדמה תחושת נהיגה מציאותית, דוושות ברמה גבוהה ואופציה לפלטפורמה דינאמית.
+            </p>
+          </div>
+
+          <div className="relative p-8 bg-card border border-border overflow-hidden">
+            <div className="absolute top-0 right-0 h-1 w-20 bg-gradient-red" />
+            <Bike className="h-9 w-9 text-primary mb-4" />
+            <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-2">
+              MotoGP Experience
+            </div>
+            <h3 className="font-display text-2xl md:text-3xl uppercase mb-3">סימולטור הרכיבה</h3>
+            <p className="text-muted-foreground leading-relaxed">
+              סימולטור הרכיבה שלנו הוא מהמתקדמים בעולם — מתבצע על אופנוע אמיתי
+              ומגיע לזווית של עד <span className="text-foreground font-semibold">60 מעלות בהשכבות</span>.
+              חוויה אמיתית של רוכב MotoGP, ללא הסיכון שבמסלול אמיתי.
+            </p>
+          </div>
+        </div>
+
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {features.map(({ icon: Icon, title, desc }, i) => (
             <div
