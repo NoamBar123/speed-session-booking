@@ -97,12 +97,39 @@ export default function GiftCardsTab({ password }: { password: string }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.package_id || !form.buyer_name.trim()) {
-      return toast.error("חבילה ושם הקונה חובה");
+    if (!form.buyer_name.trim()) return toast.error("שם הקונה חובה");
+    if (form.mode === "package" && !form.package_id) return toast.error("בחר חבילה");
+    if (form.mode === "custom") {
+      if (!form.custom_sessions || form.custom_sessions < 1) return toast.error("כמות סשנים חייבת להיות לפחות 1");
+      if (form.custom_price_ils < 0) return toast.error("מחיר לא תקין");
     }
     setSaving(true);
     try {
-      const res = await adminCall<{ card: GiftCard }>(password, "giftcards.create", form);
+      const payload =
+        form.mode === "package"
+          ? {
+              package_id: form.package_id,
+              buyer_name: form.buyer_name,
+              buyer_email: form.buyer_email,
+              buyer_phone: form.buyer_phone,
+              recipient_name: form.recipient_name,
+              recipient_email: form.recipient_email,
+              personal_message: form.personal_message,
+              mark_paid: form.mark_paid,
+            }
+          : {
+              custom_sessions: form.custom_sessions,
+              custom_price_ils: form.custom_price_ils,
+              custom_name: form.custom_name,
+              buyer_name: form.buyer_name,
+              buyer_email: form.buyer_email,
+              buyer_phone: form.buyer_phone,
+              recipient_name: form.recipient_name,
+              recipient_email: form.recipient_email,
+              personal_message: form.personal_message,
+              mark_paid: form.mark_paid,
+            };
+      const res = await adminCall<{ card: GiftCard }>(password, "giftcards.create", payload);
       toast.success(`כרטיס נוצר: ${res.card.code}`);
       navigator.clipboard?.writeText(res.card.code).catch(() => {});
       setOpen(false);
