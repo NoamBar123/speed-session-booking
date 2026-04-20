@@ -71,7 +71,7 @@ const Contact = () => {
             </div>
           </div>
 
-          <div className="relative aspect-square lg:aspect-auto min-h-[400px] border border-border overflow-hidden">
+          <div className="relative h-[280px] sm:h-[360px] lg:h-auto lg:min-h-[400px] border border-border overflow-hidden">
             <iframe
               title="DRS Israel Simulation - מפה"
               src="https://www.google.com/maps?q=הרציף+בית+יהושע&output=embed"
