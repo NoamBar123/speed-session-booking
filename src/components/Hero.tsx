@@ -31,9 +31,16 @@ const Hero = () => {
             </span>
           </div>
 
-          <h1 className="font-display text-5xl md:text-7xl lg:text-8xl uppercase leading-[0.9] mb-6 animate-fade-up">
-            מרכז <br />
-            <span className="text-gradient">הסימולטורים</span>
+          <h1 dir="ltr" className="font-display uppercase leading-[0.85] mb-6 animate-fade-up text-left">
+            <span className="block text-gradient text-7xl md:text-9xl lg:text-[11rem] tracking-tight">
+              DRS
+            </span>
+            <span className="block font-racing text-2xl md:text-4xl lg:text-5xl tracking-[0.15em] text-foreground/90 mt-2">
+              Drive &amp; Ride
+            </span>
+            <span className="block font-racing text-xl md:text-3xl lg:text-4xl tracking-[0.3em] text-primary/80 mt-1">
+              Simulation
+            </span>
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl font-racing animate-fade-up [animation-delay:100ms]">
