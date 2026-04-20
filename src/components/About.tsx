@@ -92,37 +92,47 @@ const About = () => {
           </div>
         </div>
 
-        <div className="mb-14 grid lg:grid-cols-2 gap-6">
-          <div className="relative p-8 bg-card border border-border overflow-hidden">
-            <div className="absolute top-0 right-0 h-1 w-20 bg-gradient-red" />
-            <Flag className="h-9 w-9 text-primary mb-4" />
-            <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-2">
-              הסימולטורים שלנו · Restech & Mototrainer
-            </div>
-            <h3 className="font-display text-2xl md:text-3xl uppercase mb-3">סימולטור הנהיגה</h3>
-            <p className="text-muted-foreground leading-relaxed mb-3">
-              במרכז המוטורי שלנו קיימים שני אולמות סימולטורים — אחד לרכיבה והשני לנהיגה.
-              בשניהם תוכלו להתנסות במבחר מסלולי <span className="text-foreground font-semibold">GRAND PRIX</span> מכל העולם.
-            </p>
-            <p className="text-muted-foreground leading-relaxed">
-              סימולטור הנהיגה מבוסס על תוכנת <span className="text-foreground font-semibold">Assetto Corsa</span>,
-              עם הגה Direct Drive המדמה תחושת נהיגה מציאותית, דוושות ברמה גבוהה ואופציה לפלטפורמה דינאמית.
-            </p>
+        <div className="mb-10">
+          <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-3">
+            // העמדות שלנו · Restech, Mototrainer & DCS
           </div>
+          <h3 className="font-display text-3xl md:text-4xl uppercase mb-3">
+            5 עמדות, <span className="text-gradient">חוויה אחת</span>
+          </h3>
+          <p className="text-muted-foreground leading-relaxed max-w-2xl">
+            במתחם שלנו שני אולמות סימולטורים — אחד לרכיבה והשני לנהיגה — עם מבחר
+            עמדות לכל סוג חוויה. כל העמדות זמינות להזמנה אונליין.
+          </p>
+        </div>
 
-          <div className="relative p-8 bg-card border border-border overflow-hidden">
-            <div className="absolute top-0 right-0 h-1 w-20 bg-gradient-red" />
-            <Bike className="h-9 w-9 text-primary mb-4" />
-            <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-2">
-              MotoGP Experience
+        <div className="mb-14 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {stations.map(({ icon: Icon, name, tag, desc, price }) => (
+            <div
+              key={name}
+              className="relative p-6 bg-card border border-border hover:border-primary/60 transition-colors overflow-hidden flex flex-col"
+            >
+              <div className="absolute top-0 right-0 h-1 w-20 bg-gradient-red" />
+              <Icon className="h-8 w-8 text-primary mb-4" />
+              <div className="text-[11px] font-racing uppercase tracking-[0.25em] text-primary mb-1">
+                {tag}
+              </div>
+              <h4 className="font-display text-xl md:text-2xl uppercase mb-3">
+                {name}
+              </h4>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-4 flex-1">
+                {desc}
+              </p>
+              <div className="pt-3 border-t border-border font-racing text-sm uppercase tracking-wider text-foreground">
+                {price}
+              </div>
             </div>
-            <h3 className="font-display text-2xl md:text-3xl uppercase mb-3">סימולטור הרכיבה</h3>
-            <p className="text-muted-foreground leading-relaxed">
-              סימולטור הרכיבה שלנו הוא מהמתקדמים בעולם — מתבצע על אופנוע אמיתי
-              ומגיע לזווית של עד <span className="text-foreground font-semibold">60 מעלות בהשכבות</span>.
-              חוויה אמיתית של רוכב MotoGP, ללא הסיכון שבמסלול אמיתי.
-            </p>
-          </div>
+          ))}
+        </div>
+
+        <div className="mb-14 p-5 bg-card/50 border-r-4 border-primary text-sm text-muted-foreground leading-relaxed">
+          <span className="text-foreground font-semibold">לתשומת לבכם:</span>{" "}
+          עמדות הטיסה (DCS) רצות פיזית על עמדות ה-GT — לכן הזמנת עמדת טיסה תפוס
+          אחת מעמדות ה-GT הזמינות באותו זמן.
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
