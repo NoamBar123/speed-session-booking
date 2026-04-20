@@ -1,12 +1,14 @@
+import { useTranslation } from "react-i18next";
 import drsVenue1 from "@/assets/gallery/drs-venue-1.jpg";
 import drsVenue2 from "@/assets/gallery/drs-venue-2.jpg";
 import drsCockpitFlag from "@/assets/gallery/drs-cockpit-flag.jpg";
 
 const Gallery = () => {
+  const { t } = useTranslation();
   const images = [
-    { src: drsVenue1, alt: "מבט-על על מתחם DRS עם סימולטורים ואזור ישיבה", span: "md:col-span-2 md:row-span-2" },
-    { src: drsCockpitFlag, alt: "הגה סימולטור F1 עם דגל ישראל ברקע", span: "" },
-    { src: drsVenue2, alt: "מתחם DRS - סימולטורים ומסלול אדום-לבן", span: "md:col-span-2" },
+    { src: drsVenue1, alt: t("gallery.alt1"), span: "md:col-span-2 md:row-span-2" },
+    { src: drsCockpitFlag, alt: t("gallery.alt2"), span: "" },
+    { src: drsVenue2, alt: t("gallery.alt3"), span: "md:col-span-2" },
   ];
 
   return (
@@ -15,10 +17,10 @@ const Gallery = () => {
         <div className="flex items-end justify-between mb-10 flex-wrap gap-4">
           <div>
             <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-3">
-              // הגלריה
+              {t("gallery.badge")}
             </div>
             <h2 className="font-display text-4xl md:text-5xl uppercase">
-              <span className="text-gradient">המתחם</span> שלנו
+              <span className="text-gradient">{t("gallery.title1")}</span> {t("gallery.title2")}
             </h2>
           </div>
         </div>
