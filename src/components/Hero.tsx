@@ -52,7 +52,7 @@ const Hero = () => {
             <Link to="/book">
               <Button variant="racing" size="xl">
                 <Zap className="h-5 w-5" />
-                הזמן סשן · ללא הרשמה
+                הזמן סשן
               </Button>
             </Link>
             <a href="#about">
