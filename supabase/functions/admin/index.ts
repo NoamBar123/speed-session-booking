@@ -480,8 +480,14 @@ Deno.serve(async (req) => {
 
       case "giftcards.create": {
         // Manual creation by admin (e.g., gift to staff, comp). No payment required.
+        // Two modes:
+        //  1) package_id provided → snapshot from existing package
+        //  2) custom_sessions + custom_price_ils → ad-hoc gift card not tied to a package
         const {
           package_id,
+          custom_sessions,
+          custom_price_ils,
+          custom_name,
           buyer_name,
           buyer_email,
           buyer_phone,
@@ -491,14 +497,37 @@ Deno.serve(async (req) => {
           personal_message,
           mark_paid,
         } = body;
-        if (!package_id || !buyer_name) return json({ error: "Missing fields" }, 400);
+        if (!buyer_name) return json({ error: "Missing buyer_name" }, 400);
 
-        const { data: pkg } = await supabase
-          .from("packages")
-          .select("id, name, sessions_count, price_ils")
-          .eq("id", package_id)
-          .maybeSingle();
-        if (!pkg) return json({ error: "Package not found" }, 404);
+        let snapshotName: string;
+        let sessionsCount: number;
+        let priceIls: number;
+        let pkgId: string | null = null;
+
+        if (package_id) {
+          const { data: pkg } = await supabase
+            .from("packages")
+            .select("id, name, sessions_count, price_ils")
+            .eq("id", package_id)
+            .maybeSingle();
+          if (!pkg) return json({ error: "Package not found" }, 404);
+          snapshotName = pkg.name;
+          sessionsCount = pkg.sessions_count;
+          priceIls = pkg.price_ils;
+          pkgId = pkg.id;
+        } else {
+          const s = Number(custom_sessions);
+          const p = Number(custom_price_ils);
+          if (!Number.isInteger(s) || s < 1 || s > 100) {
+            return json({ error: "כמות סשנים חייבת להיות 1-100" }, 400);
+          }
+          if (!Number.isFinite(p) || p < 0 || p > 100000) {
+            return json({ error: "מחיר לא תקין" }, 400);
+          }
+          sessionsCount = s;
+          priceIls = Math.round(p);
+          snapshotName = (custom_name && String(custom_name).trim().slice(0, 100)) || `${s} סשנים מותאם`;
+        }
 
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         const part = (n: number) =>
@@ -512,11 +541,12 @@ Deno.serve(async (req) => {
           .from("gift_cards")
           .insert({
             code,
-            package_id: pkg.id,
+            package_id: pkgId,
             package_snapshot: {
-              name: pkg.name,
-              sessions_count: pkg.sessions_count,
-              price_ils: pkg.price_ils,
+              name: snapshotName,
+              sessions_count: sessionsCount,
+              price_ils: priceIls,
+              custom: !pkgId,
             },
             buyer_name: String(buyer_name).trim().slice(0, 100),
             buyer_email: buyer_email ? String(buyer_email).trim().toLowerCase() : null,
@@ -525,9 +555,9 @@ Deno.serve(async (req) => {
             recipient_email: recipient_email ? String(recipient_email).trim().toLowerCase() : null,
             recipient_phone: recipient_phone ? String(recipient_phone).trim().slice(0, 20) : null,
             personal_message: personal_message ? String(personal_message).slice(0, 500) : null,
-            amount_paid_ils: pkg.price_ils,
-            sessions_total: pkg.sessions_count,
-            sessions_remaining: pkg.sessions_count,
+            amount_paid_ils: priceIls,
+            sessions_total: sessionsCount,
+            sessions_remaining: sessionsCount,
             checkout_id: `admin_gc_${crypto.randomUUID()}`,
             payment_status: mark_paid ? "paid" : "pending",
             status: "active",
