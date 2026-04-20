@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { z } from "zod";
-import { Loader2, Flag, Mail } from "lucide-react";
+import { Loader2, Flag, Mail, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -90,6 +90,15 @@ const Auth = () => {
   return (
     <div className="min-h-screen grid place-items-center p-4 bg-stripe">
       <div className="w-full max-w-md">
+        <Button
+          variant="ghostDark"
+          size="sm"
+          onClick={() => navigate(-1)}
+          className="mb-4"
+        >
+          <ArrowRight className="h-4 w-4" />
+          חזרה
+        </Button>
         <Link to="/" className="flex items-center justify-center gap-2 mb-6">
           <div className="h-10 w-10 grid place-items-center bg-gradient-red rounded-sm shadow-red">
             <Flag className="h-5 w-5 text-primary-foreground" />
