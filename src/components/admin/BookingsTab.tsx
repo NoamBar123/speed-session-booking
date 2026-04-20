@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { STATION_META, StationType } from "@/contexts/CartContext";
 import { adminCall } from "@/lib/adminApi";
+import QuickBookingDialog from "./QuickBookingDialog";
 
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
