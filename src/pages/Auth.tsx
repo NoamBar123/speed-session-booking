@@ -141,6 +141,25 @@ const Auth = () => {
               <Input id="password" name="password" type="password" required minLength={6} maxLength={72} />
             </div>
 
+            {mode === "signup" && (
+              <label className="flex items-start gap-3 cursor-pointer p-3 bg-secondary/50 border border-border rounded-sm hover:bg-secondary transition-colors">
+                <Checkbox
+                  checked={subscribeNewsletter}
+                  onCheckedChange={(v) => setSubscribeNewsletter(v === true)}
+                  className="mt-0.5"
+                />
+                <div className="flex-1 text-right">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <Mail className="h-4 w-4 text-primary" />
+                    קבלו עדכונים והנחות בלעדיות
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    הצטרפו למועדון DRS וקבלו ראשונים מבצעים, אירועים ועדכונים. ניתן להסיר בכל עת.
+                  </p>
+                </div>
+              </label>
+            )}
+
             <Button type="submit" variant="racing" size="lg" className="w-full" disabled={loading}>
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === "signup" ? "הירשם" : "התחבר"}
