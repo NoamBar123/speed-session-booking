@@ -137,6 +137,10 @@ const Admin = () => {
               <Ban className="h-3.5 w-3.5" />
               חסימות
             </TabsTrigger>
+            <TabsTrigger value="giftcards" className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-racing uppercase tracking-wider text-xs">
+              <Gift className="h-3.5 w-3.5" />
+              גיפט קארד
+            </TabsTrigger>
             <TabsTrigger value="newsletter" className="gap-1.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-racing uppercase tracking-wider text-xs">
               <Mail className="h-3.5 w-3.5" />
               מועדון
