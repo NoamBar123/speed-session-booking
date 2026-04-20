@@ -36,7 +36,9 @@ const Contact = () => {
                 <div>
                   <div className="font-display uppercase tracking-wide text-sm mb-1">שעות פעילות</div>
                   <div className="text-muted-foreground text-sm leading-relaxed">
-                    ראשון–חמישי: 17:00 – 22:00 <br />
+                    שלישי: 17:00 – 22:00 <br />
+                    רביעי: 17:00 – 22:00 <br />
+                    חמישי: 17:00 – 22:00 <br />
                     שבת: 12:00 – 22:00
                   </div>
                 </div>
