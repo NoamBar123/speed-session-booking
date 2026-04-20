@@ -264,6 +264,150 @@ export type Database = {
         }
         Relationships: []
       }
+      gift_card_redemptions: {
+        Row: {
+          gift_card_id: string
+          id: string
+          package_purchase_id: string | null
+          recipient_email: string | null
+          recipient_name: string | null
+          recipient_phone: string | null
+          redeemed_at: string
+          user_id: string | null
+        }
+        Insert: {
+          gift_card_id: string
+          id?: string
+          package_purchase_id?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          gift_card_id?: string
+          id?: string
+          package_purchase_id?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_card_redemptions_gift_card_id_fkey"
+            columns: ["gift_card_id"]
+            isOneToOne: false
+            referencedRelation: "gift_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gift_card_redemptions_package_purchase_id_fkey"
+            columns: ["package_purchase_id"]
+            isOneToOne: false
+            referencedRelation: "package_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gift_cards: {
+        Row: {
+          amount_paid_ils: number
+          buyer_email: string | null
+          buyer_name: string
+          buyer_phone: string | null
+          buyer_user_id: string | null
+          checkout_id: string | null
+          code: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          package_id: string | null
+          package_snapshot: Json
+          payment_status: string
+          personal_message: string | null
+          recipient_email: string | null
+          recipient_name: string | null
+          recipient_phone: string | null
+          redeemed_at: string | null
+          redeemed_by_user_id: string | null
+          redeemed_into_package_purchase_id: string | null
+          sessions_remaining: number
+          sessions_total: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_paid_ils: number
+          buyer_email?: string | null
+          buyer_name: string
+          buyer_phone?: string | null
+          buyer_user_id?: string | null
+          checkout_id?: string | null
+          code: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          package_id?: string | null
+          package_snapshot: Json
+          payment_status?: string
+          personal_message?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          redeemed_at?: string | null
+          redeemed_by_user_id?: string | null
+          redeemed_into_package_purchase_id?: string | null
+          sessions_remaining: number
+          sessions_total: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_paid_ils?: number
+          buyer_email?: string | null
+          buyer_name?: string
+          buyer_phone?: string | null
+          buyer_user_id?: string | null
+          checkout_id?: string | null
+          code?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          package_id?: string | null
+          package_snapshot?: Json
+          payment_status?: string
+          personal_message?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          redeemed_at?: string | null
+          redeemed_by_user_id?: string | null
+          redeemed_into_package_purchase_id?: string | null
+          sessions_remaining?: number
+          sessions_total?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_cards_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gift_cards_redeemed_into_package_purchase_id_fkey"
+            columns: ["redeemed_into_package_purchase_id"]
+            isOneToOne: false
+            referencedRelation: "package_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       newsletter_campaigns: {
         Row: {
           body_html: string
