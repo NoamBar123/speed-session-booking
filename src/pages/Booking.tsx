@@ -12,14 +12,17 @@ import { Link } from "react-router-dom";
 const DEFAULT_SESSION_PRICE = 1;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
-const slotsForDate = (date: Date): string[] => {
+const slotsForDate = (date: Date, stationType: StationType): string[] => {
   const day = date.getDay();
   const startHour = day === 6 ? 12 : 17;
   const endHour = 22;
   const slots: string[] = [];
+  // Wheelie sessions are 15 minutes; everything else is 30 minutes
+  const stepMinutes = stationType === "wheelie" ? 15 : 30;
   for (let h = startHour; h < endHour; h++) {
-    slots.push(`${String(h).padStart(2, "0")}:00`);
-    slots.push(`${String(h).padStart(2, "0")}:30`);
+    for (let m = 0; m < 60; m += stepMinutes) {
+      slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+    }
   }
   return slots;
 };
@@ -38,8 +41,10 @@ const Booking = () => {
   );
 
   const dateKey = format(selectedDate, "yyyy-MM-dd");
-  const slots = slotsForDate(selectedDate);
+  const slots = slotsForDate(selectedDate, stationType);
   const stationCount = STATION_META[stationType].count;
+  const sessionDurationLabel = stationType === "wheelie" ? "15 דקות" : "30 דקות";
+  const itemPrice = STATION_META[stationType].priceOverride ?? sessionPrice;
 
   // Load session price from site_settings
   useEffect(() => {
