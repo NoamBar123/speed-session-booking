@@ -58,9 +58,9 @@ const Hero = () => {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4 md:gap-8 mt-14 max-w-2xl animate-fade-up [animation-delay:300ms]">
             {[
-              { icon: Trophy, num: "4.9★", label: "דירוג גוגל" },
-              { icon: Zap, num: "11", label: "עמדות במתחם" },
-              { icon: Clock, num: "300+", label: "קמ\"ש על המסלול" },
+              { icon: Trophy, num: "4.9", label: "דירוג גוגל" },
+              { icon: Clock, num: "30", label: "דקות בסשן" },
+              { icon: Zap, num: "100₪", label: "לסשן" },
             ].map(({ icon: Icon, num, label }) => (
               <div
                 key={label}
