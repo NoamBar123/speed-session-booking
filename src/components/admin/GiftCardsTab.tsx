@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { adminCall } from "@/lib/adminApi";
@@ -38,7 +39,11 @@ interface Pack {
 }
 
 const emptyForm = {
+  mode: "package" as "package" | "custom",
   package_id: "",
+  custom_sessions: 1,
+  custom_price_ils: 0,
+  custom_name: "",
   buyer_name: "",
   buyer_email: "",
   buyer_phone: "",
@@ -92,12 +97,39 @@ export default function GiftCardsTab({ password }: { password: string }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.package_id || !form.buyer_name.trim()) {
-      return toast.error("חבילה ושם הקונה חובה");
+    if (!form.buyer_name.trim()) return toast.error("שם הקונה חובה");
+    if (form.mode === "package" && !form.package_id) return toast.error("בחר חבילה");
+    if (form.mode === "custom") {
+      if (!form.custom_sessions || form.custom_sessions < 1) return toast.error("כמות סשנים חייבת להיות לפחות 1");
+      if (form.custom_price_ils < 0) return toast.error("מחיר לא תקין");
     }
     setSaving(true);
     try {
-      const res = await adminCall<{ card: GiftCard }>(password, "giftcards.create", form);
+      const payload =
+        form.mode === "package"
+          ? {
+              package_id: form.package_id,
+              buyer_name: form.buyer_name,
+              buyer_email: form.buyer_email,
+              buyer_phone: form.buyer_phone,
+              recipient_name: form.recipient_name,
+              recipient_email: form.recipient_email,
+              personal_message: form.personal_message,
+              mark_paid: form.mark_paid,
+            }
+          : {
+              custom_sessions: form.custom_sessions,
+              custom_price_ils: form.custom_price_ils,
+              custom_name: form.custom_name,
+              buyer_name: form.buyer_name,
+              buyer_email: form.buyer_email,
+              buyer_phone: form.buyer_phone,
+              recipient_name: form.recipient_name,
+              recipient_email: form.recipient_email,
+              personal_message: form.personal_message,
+              mark_paid: form.mark_paid,
+            };
+      const res = await adminCall<{ card: GiftCard }>(password, "giftcards.create", payload);
       toast.success(`כרטיס נוצר: ${res.card.code}`);
       navigator.clipboard?.writeText(res.card.code).catch(() => {});
       setOpen(false);
@@ -154,22 +186,64 @@ export default function GiftCardsTab({ password }: { password: string }) {
               <DialogTitle className="font-display uppercase">כרטיס מתנה חדש</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-3">
-              <div>
-                <Label>חבילה *</Label>
-                <Select
-                  value={form.package_id}
-                  onValueChange={(v) => setForm({ ...form, package_id: v })}
-                >
-                  <SelectTrigger><SelectValue placeholder="בחר חבילה" /></SelectTrigger>
-                  <SelectContent>
-                    {packs.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.name} — {p.sessions_count} סשנים — {p.price_ils}₪
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <Tabs
+                value={form.mode}
+                onValueChange={(v) => setForm({ ...form, mode: v as "package" | "custom" })}
+              >
+                <TabsList className="w-full grid grid-cols-2">
+                  <TabsTrigger value="package">חבילה קיימת</TabsTrigger>
+                  <TabsTrigger value="custom">כמות מותאמת</TabsTrigger>
+                </TabsList>
+                <TabsContent value="package" className="pt-3">
+                  <Label>חבילה *</Label>
+                  <Select
+                    value={form.package_id}
+                    onValueChange={(v) => setForm({ ...form, package_id: v })}
+                  >
+                    <SelectTrigger><SelectValue placeholder="בחר חבילה" /></SelectTrigger>
+                    <SelectContent>
+                      {packs.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name} — {p.sessions_count} סשנים — {p.price_ils}₪
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </TabsContent>
+                <TabsContent value="custom" className="pt-3 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label>כמות סשנים *</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={form.custom_sessions}
+                        onChange={(e) => setForm({ ...form, custom_sessions: Number(e.target.value) })}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label>מחיר (₪)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={form.custom_price_ils}
+                        onChange={(e) => setForm({ ...form, custom_price_ils: Number(e.target.value) })}
+                        placeholder="0 = מתנה"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label>שם להצגה (אופציונלי)</Label>
+                    <Input
+                      value={form.custom_name}
+                      onChange={(e) => setForm({ ...form, custom_name: e.target.value })}
+                      placeholder={`למשל: "${form.custom_sessions} סשנים מתנה"`}
+                    />
+                  </div>
+                </TabsContent>
+              </Tabs>
               <div>
                 <Label>שם הקונה *</Label>
                 <Input
