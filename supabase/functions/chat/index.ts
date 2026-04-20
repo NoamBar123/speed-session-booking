@@ -310,6 +310,8 @@ Deno.serve(async (req) => {
       ...messages,
     ];
 
+    let cartSuggestion: any = null;
+
     for (let round = 0; round < 3; round++) {
       const aiResponse = await fetch(
         "https://ai.gateway.lovable.dev/v1/chat/completions",
@@ -323,7 +325,6 @@ Deno.serve(async (req) => {
             model: "google/gemini-2.5-flash",
             messages: workingMessages,
             tools,
-            // Stream only the FINAL response. For tool-call detection we want the full message.
             stream: false,
           }),
         },
@@ -360,7 +361,6 @@ Deno.serve(async (req) => {
       const choice = data.choices?.[0];
       const msg = choice?.message;
 
-      // If model called tools, execute them and loop
       if (msg?.tool_calls && msg.tool_calls.length > 0) {
         workingMessages.push(msg);
         for (const tc of msg.tool_calls) {
@@ -385,6 +385,42 @@ Deno.serve(async (req) => {
                 content: `שגיאה בבדיקת זמינות: ${e instanceof Error ? e.message : "unknown"}`,
               });
             }
+          } else if (tc.function?.name === "propose_add_to_cart") {
+            try {
+              const args = JSON.parse(tc.function.arguments || "{}");
+              const verify = await checkAvailability(
+                supabase,
+                args.date,
+                args.stationType,
+                args.time,
+              );
+              const isAvailable = verify.startsWith("כן!");
+              if (isAvailable) {
+                cartSuggestion = {
+                  date: args.date,
+                  time: args.time,
+                  stationType: args.stationType,
+                  quantity: Math.max(1, Math.min(6, args.quantity ?? 1)),
+                };
+                workingMessages.push({
+                  role: "tool",
+                  tool_call_id: tc.id,
+                  content: `ההצעה נוצרה. הצג למשתמש הודעה קצרה שמתארת את הסלוט וציין שהוא יכול ללחוץ על הכפתור למטה כדי להוסיף לעגלה.`,
+                });
+              } else {
+                workingMessages.push({
+                  role: "tool",
+                  tool_call_id: tc.id,
+                  content: `הסלוט לא פנוי: ${verify}. אל תציע אותו — הצע סלוט חלופי במקום.`,
+                });
+              }
+            } catch (e) {
+              workingMessages.push({
+                role: "tool",
+                tool_call_id: tc.id,
+                content: `שגיאה: ${e instanceof Error ? e.message : "unknown"}`,
+              });
+            }
           } else {
             workingMessages.push({
               role: "tool",
@@ -393,10 +429,9 @@ Deno.serve(async (req) => {
             });
           }
         }
-        continue; // run another round so the model can answer using tool results
+        continue;
       }
 
-      // Final answer — persist and return
       const finalText = msg?.content ?? "";
       if (convId && finalText) {
         await supabase.from("chat_messages").insert({
@@ -411,7 +446,11 @@ Deno.serve(async (req) => {
       }
 
       return new Response(
-        JSON.stringify({ content: finalText, conversationId: convId }),
+        JSON.stringify({
+          content: finalText,
+          conversationId: convId,
+          suggestion: cartSuggestion,
+        }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
