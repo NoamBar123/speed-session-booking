@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageCircle, X, Send, Loader2 } from "lucide-react";
+import { MessageCircle, X, Send, Loader2, RotateCcw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
@@ -28,7 +28,6 @@ const ChatBot = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Init session + load cached history
   useEffect(() => {
     sessionIdRef.current = getOrCreateSessionId();
     const cached = localStorage.getItem(HISTORY_KEY);
@@ -42,14 +41,12 @@ const ChatBot = () => {
     }
   }, []);
 
-  // Persist history locally for instant restore
   useEffect(() => {
     if (messages.length > 0) {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(messages.slice(-30)));
     }
   }, [messages]);
 
-  // Autoscroll
   useEffect(() => {
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
@@ -57,13 +54,11 @@ const ChatBot = () => {
     });
   }, [messages, loading]);
 
-  // Focus input on open
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 100);
   }, [open]);
 
-  const send = async () => {
-    const text = input.trim();
+  const sendText = async (text: string) => {
     if (!text || loading) return;
     setInput("");
 
@@ -86,7 +81,7 @@ const ChatBot = () => {
         }),
       });
 
-      if (!resp.ok || !resp.body) {
+      if (!resp.ok) {
         if (resp.status === 429) {
           toast({
             title: "יותר מדי בקשות",
@@ -106,63 +101,12 @@ const ChatBot = () => {
             variant: "destructive",
           });
         }
-        setLoading(false);
         return;
       }
 
-      // Stream assistant response token by token
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let assistantText = "";
-      let assistantStarted = false;
-
-      const appendToAssistant = (chunk: string) => {
-        assistantText += chunk;
-        setMessages((prev) => {
-          if (!assistantStarted) {
-            assistantStarted = true;
-            return [...prev, { role: "assistant", content: assistantText }];
-          }
-          const copy = [...prev];
-          copy[copy.length - 1] = {
-            role: "assistant",
-            content: assistantText,
-          };
-          return copy;
-        });
-      };
-
-      let done = false;
-      while (!done) {
-        const { done: rDone, value } = await reader.read();
-        if (rDone) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        let idx;
-        while ((idx = buffer.indexOf("\n")) !== -1) {
-          let line = buffer.slice(0, idx);
-          buffer = buffer.slice(idx + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || !line.startsWith("data: ")) continue;
-          const data = line.slice(6).trim();
-          if (data === "[DONE]") {
-            done = true;
-            break;
-          }
-          try {
-            const parsed = JSON.parse(data);
-            const delta = parsed.choices?.[0]?.delta?.content as
-              | string
-              | undefined;
-            if (delta) appendToAssistant(delta);
-          } catch {
-            // partial JSON — put back and wait
-            buffer = "data: " + data + "\n" + buffer;
-            break;
-          }
-        }
-      }
+      const data = await resp.json();
+      const content = (data?.content as string) || "מצטער, לא הצלחתי לענות.";
+      setMessages((prev) => [...prev, { role: "assistant", content }]);
     } catch (e) {
       console.error(e);
       toast({
@@ -175,6 +119,8 @@ const ChatBot = () => {
     }
   };
 
+  const send = () => sendText(input.trim());
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -182,9 +128,23 @@ const ChatBot = () => {
     }
   };
 
+  const resetChat = () => {
+    setMessages([]);
+    localStorage.removeItem(HISTORY_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    sessionIdRef.current = getOrCreateSessionId();
+  };
+
+  const suggestions = [
+    "מה המחירים?",
+    "מחר ב-19:00 פנוי לפורמולה?",
+    "אפשר לחגוג יום הולדת?",
+    "מתי אתם פתוחים?",
+  ];
+
   return (
     <>
-      {/* Floating button */}
+      {/* Chat toggle button */}
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "סגור צ'אט" : "פתח צ'אט"}
@@ -201,7 +161,6 @@ const ChatBot = () => {
           dir="rtl"
           className="fixed z-50 bottom-44 left-4 right-4 md:bottom-24 md:left-6 md:right-auto md:w-[380px] h-[480px] max-h-[calc(100vh-12rem)] flex flex-col bg-card border border-border shadow-2xl animate-fade-up overflow-hidden"
         >
-          {/* Header */}
           <div className="px-4 py-3 bg-gradient-red flex items-center justify-between">
             <div>
               <div className="font-display text-lg uppercase tracking-wider text-primary-foreground">
@@ -211,16 +170,27 @@ const ChatBot = () => {
                 שאל אותי כל דבר על המקום
               </div>
             </div>
-            <button
-              onClick={() => setOpen(false)}
-              aria-label="סגור"
-              className="text-primary-foreground/80 hover:text-primary-foreground"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1">
+              {messages.length > 0 && (
+                <button
+                  onClick={resetChat}
+                  aria-label="התחל שיחה חדשה"
+                  className="text-primary-foreground/80 hover:text-primary-foreground p-1"
+                  title="התחל שיחה חדשה"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="סגור"
+                className="text-primary-foreground/80 hover:text-primary-foreground p-1"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
-          {/* Messages */}
           <div
             ref={scrollRef}
             className="flex-1 overflow-y-auto p-4 space-y-3 bg-background/50"
@@ -231,18 +201,10 @@ const ChatBot = () => {
                   // התחל שיחה
                 </p>
                 <div className="space-y-2">
-                  {[
-                    "מה המחירים?",
-                    "איזה סימולטורים יש?",
-                    "מתי אתם פתוחים?",
-                    "אפשר לחגוג יום הולדת?",
-                  ].map((q) => (
+                  {suggestions.map((q) => (
                     <button
                       key={q}
-                      onClick={() => {
-                        setInput(q);
-                        setTimeout(() => send(), 50);
-                      }}
+                      onClick={() => sendText(q)}
                       className="block w-full text-right px-3 py-2 bg-card border border-border hover:border-primary/60 transition-colors text-sm"
                     >
                       {q}
@@ -275,18 +237,16 @@ const ChatBot = () => {
               </div>
             ))}
 
-            {loading &&
-              messages[messages.length - 1]?.role === "user" && (
-                <div className="flex justify-end">
-                  <div className="bg-card border border-border px-3 py-2 text-sm flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    כותב...
-                  </div>
+            {loading && (
+              <div className="flex justify-end">
+                <div className="bg-card border border-border px-3 py-2 text-sm flex items-center gap-2 text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  בודק...
                 </div>
-              )}
+              </div>
+            )}
           </div>
 
-          {/* Input */}
           <div className="border-t border-border p-2 bg-card">
             <div className="flex gap-2">
               <input
