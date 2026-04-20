@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
       items,
       userId,
       couponCode,
+      giftCardCode,
       notes,
     } = await req.json();
 
