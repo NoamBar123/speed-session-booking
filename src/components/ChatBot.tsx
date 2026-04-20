@@ -137,7 +137,8 @@ const ChatBot = () => {
 
       const data = await resp.json();
       const content = (data?.content as string) || "מצטער, לא הצלחתי לענות.";
-      setMessages((prev) => [...prev, { role: "assistant", content }]);
+      const suggestion = (data?.suggestion as CartSuggestion | null) ?? null;
+      setMessages((prev) => [...prev, { role: "assistant", content, suggestion }]);
     } catch (e) {
       console.error(e);
       toast({
