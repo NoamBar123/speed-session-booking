@@ -56,6 +56,7 @@ export type Database = {
           coupon_id: string | null
           created_at: string
           discount_amount_ils: number
+          gift_card_id: string | null
           guest_email: string | null
           guest_name: string | null
           guest_phone: string | null
@@ -77,6 +78,7 @@ export type Database = {
           coupon_id?: string | null
           created_at?: string
           discount_amount_ils?: number
+          gift_card_id?: string | null
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
@@ -98,6 +100,7 @@ export type Database = {
           coupon_id?: string | null
           created_at?: string
           discount_amount_ils?: number
+          gift_card_id?: string | null
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
@@ -120,6 +123,13 @@ export type Database = {
             columns: ["coupon_id"]
             isOneToOne: false
             referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_gift_card_id_fkey"
+            columns: ["gift_card_id"]
+            isOneToOne: false
+            referencedRelation: "gift_cards"
             referencedColumns: ["id"]
           },
           {
@@ -586,6 +596,9 @@ export type Database = {
           created_at: string
           discount_amount_ils: number
           expires_at: string
+          gift_card_discount_ils: number
+          gift_card_id: string | null
+          gift_card_sessions_used: number
           guest_email: string | null
           guest_name: string | null
           guest_phone: string | null
@@ -602,6 +615,9 @@ export type Database = {
           created_at?: string
           discount_amount_ils?: number
           expires_at?: string
+          gift_card_discount_ils?: number
+          gift_card_id?: string | null
+          gift_card_sessions_used?: number
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
@@ -618,6 +634,9 @@ export type Database = {
           created_at?: string
           discount_amount_ils?: number
           expires_at?: string
+          gift_card_discount_ils?: number
+          gift_card_id?: string | null
+          gift_card_sessions_used?: number
           guest_email?: string | null
           guest_name?: string | null
           guest_phone?: string | null
@@ -633,6 +652,13 @@ export type Database = {
             columns: ["coupon_id"]
             isOneToOne: false
             referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pending_checkouts_gift_card_id_fkey"
+            columns: ["gift_card_id"]
+            isOneToOne: false
+            referencedRelation: "gift_cards"
             referencedColumns: ["id"]
           },
         ]
