@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
+import { useStationLabel } from "@/lib/stationLabel";
 import { supabase } from "@/integrations/supabase/client";
 
 type CartSuggestion = {
@@ -35,6 +37,9 @@ const getOrCreateSessionId = () => {
 };
 
 const ChatBot = () => {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.language?.startsWith("he");
+  const stLabel = useStationLabel();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -109,43 +114,28 @@ const ChatBot = () => {
         body: JSON.stringify({
           messages: nextMessages,
           sessionId: sessionIdRef.current,
+          language: isRtl ? "he" : "en",
         }),
       });
 
       if (!resp.ok) {
         if (resp.status === 429) {
-          toast({
-            title: "יותר מדי בקשות",
-            description: "נסה שוב בעוד רגע",
-            variant: "destructive",
-          });
+          toast({ title: t("chat.tooMany"), description: t("chat.tryAgain"), variant: "destructive" });
         } else if (resp.status === 402) {
-          toast({
-            title: "אזל הקרדיט של ה-AI",
-            description: "פנה לבעל האתר",
-            variant: "destructive",
-          });
+          toast({ title: t("chat.creditOut"), description: t("chat.contactOwner"), variant: "destructive" });
         } else {
-          toast({
-            title: "שגיאה",
-            description: "לא הצלחתי לשלוח הודעה",
-            variant: "destructive",
-          });
+          toast({ title: t("chat.error"), description: t("chat.sendFailed"), variant: "destructive" });
         }
         return;
       }
 
       const data = await resp.json();
-      const content = (data?.content as string) || "מצטער, לא הצלחתי לענות.";
+      const content = (data?.content as string) || (isRtl ? "מצטער, לא הצלחתי לענות." : "Sorry, I couldn't respond.");
       const suggestion = (data?.suggestion as CartSuggestion | null) ?? null;
       setMessages((prev) => [...prev, { role: "assistant", content, suggestion }]);
     } catch (e) {
       console.error(e);
-      toast({
-        title: "שגיאה",
-        description: "בעיית חיבור — נסה שוב",
-        variant: "destructive",
-      });
+      toast({ title: t("chat.error"), description: t("chat.connection"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -178,24 +168,18 @@ const ChatBot = () => {
       prev.map((m, i) => (i === msgIndex ? { ...m, added: true } : m)),
     );
     toast({
-      title: "נוסף לעגלה ✓",
-      description: `${meta.emoji} ${meta.label} · ${s.date} · ${s.time}${qty > 1 ? ` × ${qty}` : ""}`,
+      title: t("chat.addedToast"),
+      description: `${meta.emoji} ${stLabel(s.stationType)} · ${s.date} · ${s.time}${qty > 1 ? ` × ${qty}` : ""}`,
     });
   };
 
-  const suggestions = [
-    "מה המחירים?",
-    "מחר ב-19:00 פנוי לפורמולה?",
-    "אפשר לחגוג יום הולדת?",
-    "מתי אתם פתוחים?",
-  ];
+  const suggestions = t("chat.suggestions", { returnObjects: true }) as string[];
 
   return (
     <>
-      {/* Chat toggle button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "סגור צ'אט" : "פתח צ'אט"}
+        aria-label={open ? t("chat.close") : t("chat.open")}
         className={`fixed bottom-24 left-4 md:bottom-6 md:left-6 z-50 h-14 w-14 rounded-full bg-gradient-red text-primary-foreground shadow-[0_8px_32px_-4px_hsl(var(--primary)/0.6)] flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${
           open ? "rotate-90" : ""
         }`}
@@ -203,35 +187,34 @@ const ChatBot = () => {
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
       </button>
 
-      {/* Chat window */}
       {open && (
         <div
-          dir="rtl"
+          dir={isRtl ? "rtl" : "ltr"}
           className="fixed z-50 bottom-44 left-4 right-4 md:bottom-24 md:left-6 md:right-auto md:w-[380px] h-[480px] max-h-[calc(100vh-12rem)] flex flex-col bg-card border border-border shadow-2xl animate-fade-up overflow-hidden"
         >
           <div className="px-4 py-3 bg-gradient-red flex items-center justify-between">
             <div>
               <div className="font-display text-lg uppercase tracking-wider text-primary-foreground">
-                DRS Assistant
+                {t("chat.title")}
               </div>
               <div className="text-[11px] font-racing uppercase tracking-widest text-primary-foreground/80">
-                שאל אותי כל דבר על המקום
+                {t("chat.subtitle")}
               </div>
             </div>
             <div className="flex items-center gap-1">
               {messages.length > 0 && (
                 <button
                   onClick={resetChat}
-                  aria-label="התחל שיחה חדשה"
+                  aria-label={t("chat.reset")}
                   className="text-primary-foreground/80 hover:text-primary-foreground p-1"
-                  title="התחל שיחה חדשה"
+                  title={t("chat.reset")}
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
               )}
               <button
                 onClick={() => setOpen(false)}
-                aria-label="סגור"
+                aria-label={t("chat.close")}
                 className="text-primary-foreground/80 hover:text-primary-foreground p-1"
               >
                 <X className="h-5 w-5" />
@@ -239,21 +222,20 @@ const ChatBot = () => {
             </div>
           </div>
 
-          <div
-            ref={scrollRef}
-            className="flex-1 overflow-y-auto p-4 space-y-3 bg-background/50"
-          >
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-background/50">
             {messages.length === 0 && (
               <div className="text-center text-sm text-muted-foreground space-y-3 mt-4">
                 <p className="font-racing uppercase tracking-wider text-primary text-xs">
-                  // התחל שיחה
+                  {t("chat.starter")}
                 </p>
                 <div className="space-y-2">
                   {suggestions.map((q) => (
                     <button
                       key={q}
                       onClick={() => sendText(q)}
-                      className="block w-full text-right px-3 py-2 bg-card border border-border hover:border-primary/60 transition-colors text-sm"
+                      className={`block w-full px-3 py-2 bg-card border border-border hover:border-primary/60 transition-colors text-sm ${
+                        isRtl ? "text-right" : "text-left"
+                      }`}
                     >
                       {q}
                     </button>
@@ -287,14 +269,14 @@ const ChatBot = () => {
                   <div className="max-w-[85%] w-full bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/40 p-3 space-y-2">
                     <div className="flex items-center gap-2 text-xs font-racing uppercase tracking-wider text-primary">
                       <ShoppingCart className="h-3.5 w-3.5" />
-                      הצעת הזמנה
+                      {t("chat.suggestion")}
                     </div>
                     <div className="text-sm text-foreground">
                       <span className="text-lg">{STATION_META[m.suggestion.stationType].emoji}</span>{" "}
-                      <strong>{STATION_META[m.suggestion.stationType].label}</strong>
+                      <strong>{stLabel(m.suggestion.stationType)}</strong>
                       {" · "}
-                      {m.suggestion.date} בשעה {m.suggestion.time}
-                      {m.suggestion.quantity > 1 && ` · ${m.suggestion.quantity} עמדות`}
+                      {m.suggestion.date} {t("chat.at")} {m.suggestion.time}
+                      {m.suggestion.quantity > 1 && ` · ${m.suggestion.quantity} ${t("chat.stations")}`}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {(STATION_META[m.suggestion.stationType].priceOverride ?? sessionPrice) *
@@ -304,11 +286,11 @@ const ChatBot = () => {
                     {m.added ? (
                       <div className="flex gap-2">
                         <div className="flex-1 flex items-center justify-center gap-1.5 text-xs text-primary border border-primary/40 py-2">
-                          <Check className="h-3.5 w-3.5" /> נוסף לעגלה
+                          <Check className="h-3.5 w-3.5" /> {t("chat.addedToCart")}
                         </div>
                         <Button asChild size="sm" variant="racing" className="text-xs">
                           <Link to="/cart" onClick={() => setOpen(false)}>
-                            לעגלה
+                            {t("chat.toCart")}
                           </Link>
                         </Button>
                       </div>
@@ -320,7 +302,7 @@ const ChatBot = () => {
                         className="w-full"
                       >
                         <ShoppingCart className="h-4 w-4 ml-1" />
-                        הוסף לעגלה
+                        {t("chat.addToCart")}
                       </Button>
                     )}
                   </div>
@@ -332,7 +314,7 @@ const ChatBot = () => {
               <div className="flex justify-end">
                 <div className="bg-card border border-border px-3 py-2 text-sm flex items-center gap-2 text-muted-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  בודק...
+                  {t("chat.checking")}
                 </div>
               </div>
             )}
@@ -345,7 +327,7 @@ const ChatBot = () => {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder="כתוב הודעה..."
+                placeholder={t("chat.placeholder")}
                 disabled={loading}
                 className="flex-1 bg-background border border-border px-3 py-2 text-sm focus:outline-none focus:border-primary disabled:opacity-50"
               />
@@ -354,7 +336,7 @@ const ChatBot = () => {
                 disabled={loading || !input.trim()}
                 variant="racing"
                 size="icon"
-                aria-label="שלח"
+                aria-label={t("chat.send")}
               >
                 <Send className="h-4 w-4" />
               </Button>
