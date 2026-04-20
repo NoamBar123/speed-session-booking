@@ -211,7 +211,6 @@ const Booking = () => {
                 const totalUsed = usedDb + inCart + crossUsed;
                 const remaining = stationCount - totalUsed;
                 const isFull = remaining <= 0 && inCart === 0;
-                const itemPrice = STATION_META[stationType].priceOverride ?? sessionPrice;
 
                 return (
                   <div
