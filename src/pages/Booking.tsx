@@ -125,7 +125,7 @@ const Booking = () => {
                     {meta.label}
                   </div>
                   <div className="text-[10px] font-racing uppercase tracking-widest opacity-80 mt-1">
-                    {meta.priceOverride ? `${meta.priceOverride}₪/שעה` : `${meta.count} עמדות`}
+                    {meta.priceOverride ? `${meta.priceOverride}₪` : `${meta.count} עמדות`}
                   </div>
                 </button>
               );
@@ -133,7 +133,7 @@ const Booking = () => {
           </div>
           {(stationType === "flight" || stationType === "gt") && (
             <p className="mt-3 text-[11px] font-racing uppercase tracking-wider text-accent">
-              ✈️ עמדת טיסה (DCS) רצה על עמדת GT — הזמנה אחת תופסת עמדת GT אחת.
+              ✈️ סימולטור הטיסה רץ על עמדת GT — הזמנה אחת תופסת עמדת GT אחת.
             </p>
           )}
         </div>

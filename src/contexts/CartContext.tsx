@@ -9,8 +9,8 @@ export const STATION_META: Record<
   formula: { label: "פורמולה", short: "F1", count: 3, emoji: "🏎️" },
   gt: { label: "GT", short: "GT", count: 3, emoji: "🚗" },
   motogp: { label: "MotoGP", short: "MOTO", count: 2, emoji: "🏍️" },
-  flight: { label: "טיסה DCS", short: "DCS", count: 2, emoji: "✈️", priceOverride: 200 },
-  wheelie: { label: "Wheelie", short: "WHL", count: 1, emoji: "⚡" },
+  flight: { label: "סימולטור טיסה", short: "FLY", count: 2, emoji: "✈️" },
+  wheelie: { label: "Wheelie", short: "WHL", count: 1, emoji: "⚡", priceOverride: 80 },
 };
 
 export interface CartItem {
