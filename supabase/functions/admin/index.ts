@@ -341,6 +341,132 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
 
+      // ==================== NEWSLETTER SUBSCRIBERS ====================
+      case "newsletter.subscribers.list": {
+        const { data, error } = await supabase
+          .from("newsletter_subscribers")
+          .select("*")
+          .order("subscribed_at", { ascending: false });
+        if (error) throw error;
+        const active = (data ?? []).filter((s: any) => s.status === "active").length;
+        return json({ subscribers: data ?? [], active_count: active, total_count: (data ?? []).length });
+      }
+
+      case "newsletter.subscribers.add": {
+        const { email, full_name } = body;
+        if (!email || typeof email !== "string") return json({ error: "Missing email" }, 400);
+        const cleanEmail = email.trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
+          return json({ error: "Invalid email" }, 400);
+        }
+        const { error } = await supabase.from("newsletter_subscribers").upsert(
+          {
+            email: cleanEmail,
+            full_name: full_name?.trim() || null,
+            status: "active",
+            source: "admin",
+            unsubscribed_at: null,
+          },
+          { onConflict: "email" },
+        );
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      case "newsletter.subscribers.delete": {
+        const { id } = body;
+        if (!id) return json({ error: "Missing id" }, 400);
+        const { error } = await supabase.from("newsletter_subscribers").delete().eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      case "newsletter.subscribers.toggle": {
+        const { id, status } = body;
+        if (!id || !["active", "unsubscribed"].includes(status)) {
+          return json({ error: "Invalid args" }, 400);
+        }
+        const { error } = await supabase
+          .from("newsletter_subscribers")
+          .update({
+            status,
+            unsubscribed_at: status === "unsubscribed" ? new Date().toISOString() : null,
+          })
+          .eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      // ==================== NEWSLETTER CAMPAIGNS ====================
+      case "newsletter.campaigns.list": {
+        const { data, error } = await supabase
+          .from("newsletter_campaigns")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (error) throw error;
+        return json({ campaigns: data ?? [] });
+      }
+
+      case "newsletter.campaigns.upsert": {
+        const { id, subject, body_html, body_text, scheduled_for, status } = body;
+        if (!subject || !body_html) return json({ error: "Missing subject or body" }, 400);
+        const payload: any = {
+          subject: String(subject).trim().slice(0, 200),
+          body_html: String(body_html),
+          body_text: body_text ? String(body_text) : null,
+          scheduled_for: scheduled_for || null,
+          status: status === "scheduled" ? "scheduled" : "draft",
+        };
+        if (id) {
+          const { error } = await supabase.from("newsletter_campaigns").update(payload).eq("id", id);
+          if (error) throw error;
+          return json({ ok: true, id });
+        } else {
+          const { data, error } = await supabase
+            .from("newsletter_campaigns")
+            .insert(payload)
+            .select("id")
+            .single();
+          if (error) throw error;
+          return json({ ok: true, id: data.id });
+        }
+      }
+
+      case "newsletter.campaigns.delete": {
+        const { id } = body;
+        if (!id) return json({ error: "Missing id" }, 400);
+        const { error } = await supabase.from("newsletter_campaigns").delete().eq("id", id);
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      case "newsletter.campaigns.send": {
+        // Trigger immediate send via the dispatcher
+        const { id } = body;
+        if (!id) return json({ error: "Missing id" }, 400);
+        // Mark as sending and clear scheduled_for
+        const { error } = await supabase
+          .from("newsletter_campaigns")
+          .update({ status: "sending", scheduled_for: null })
+          .eq("id", id);
+        if (error) throw error;
+
+        // Invoke the dispatcher
+        const { error: invokeErr } = await supabase.functions.invoke(
+          "newsletter-dispatch",
+          { body: { campaignId: id } },
+        );
+        if (invokeErr) {
+          await supabase
+            .from("newsletter_campaigns")
+            .update({ status: "failed" })
+            .eq("id", id);
+          throw invokeErr;
+        }
+        return json({ ok: true });
+      }
+
       default:
         return json({ error: `Unknown action: ${action}` }, 400);
     }
