@@ -30,9 +30,26 @@ Deno.serve(async (req) => {
     );
 
     const counts: Record<string, number> = {};
+    const STATION_CAPACITY: Record<string, number> = {
+      formula: 3,
+      gt: 3,
+      motogp: 2,
+      flight: 2,
+      wheelie: 1,
+    };
+    const ALL_STATION_TYPES = Object.keys(STATION_CAPACITY);
+
     const bump = (date: string, time: string, stationType: string) => {
       const key = `${date}_${time.slice(0, 5)}_${stationType}`;
       counts[key] = (counts[key] ?? 0) + 1;
+      // Flight runs on GT hardware — bump the other side too so cross-blocking works
+      if (stationType === "flight") {
+        const otherKey = `${date}_${time.slice(0, 5)}_gt`;
+        counts[otherKey] = (counts[otherKey] ?? 0) + 1;
+      } else if (stationType === "gt") {
+        const otherKey = `${date}_${time.slice(0, 5)}_flight`;
+        counts[otherKey] = (counts[otherKey] ?? 0) + 1;
+      }
     };
 
     const { data: paidBookings } = await supabase
@@ -69,10 +86,7 @@ Deno.serve(async (req) => {
       .select("*")
       .eq("block_date", date);
 
-    const STATION_CAPACITY: Record<string, number> = { formula: 3, gt: 3, motogp: 2 };
-
     (blocks ?? []).forEach((b: any) => {
-      // Generate the slot list for the day
       const day = new Date(date + "T00:00:00").getDay();
       const startHour = day === 6 ? 12 : 17;
       const endHour = 22;
@@ -81,7 +95,7 @@ Deno.serve(async (req) => {
         slots.push(`${String(h).padStart(2, "0")}:00`);
         slots.push(`${String(h).padStart(2, "0")}:30`);
       }
-      const stationTypes = b.station_type ? [b.station_type] : ["formula", "gt", "motogp"];
+      const stationTypes = b.station_type ? [b.station_type] : ALL_STATION_TYPES;
       slots.forEach((time) => {
         const t = time + ":00";
         if (b.start_time && t < b.start_time) return;
