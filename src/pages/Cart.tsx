@@ -389,6 +389,58 @@ const Cart = () => {
               )}
             </div>
 
+            {/* Gift Card */}
+            <div className="bg-card border border-border p-6 mb-6">
+              <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
+                <Gift className="h-4 w-4" />
+                כרטיס מתנה
+              </div>
+              {giftCard ? (
+                <div className="flex items-center justify-between bg-primary/10 border border-primary/40 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-primary" />
+                    <div>
+                      <div className="font-display text-base font-mono">{giftCard.code}</div>
+                      <div className="text-xs text-muted-foreground">
+                        מכסה {giftCardSessionsUsed} מתוך {items.length} סשנים · חיסכון {giftCardDiscount} ₪
+                        {giftCard.sessions_remaining > giftCardSessionsUsed && (
+                          <> · ישארו {giftCard.sessions_remaining - giftCardSessionsUsed} בכרטיס</>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghostDark"
+                    size="icon"
+                    onClick={() => {
+                      setGiftCard(null);
+                      setGiftCardInput("");
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="GIFT-XXXX-XXXX"
+                    value={giftCardInput}
+                    onChange={(e) => setGiftCardInput(e.target.value.toUpperCase())}
+                    maxLength={50}
+                    className="font-mono"
+                  />
+                  <Button
+                    type="button"
+                    variant="racing-outline"
+                    onClick={applyGiftCard}
+                    disabled={applyingGiftCard || !giftCardInput.trim()}
+                  >
+                    {applyingGiftCard ? <Loader2 className="h-4 w-4 animate-spin" /> : "החל"}
+                  </Button>
+                </div>
+              )}
+            </div>
+
             {/* Notes */}
             <div className="bg-card border border-border p-6 mb-6">
               <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
