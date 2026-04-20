@@ -1,4 +1,4 @@
-import { Phone, MapPin, MessageCircle, Clock } from "lucide-react";
+import { Phone, MapPin, MessageCircle, Clock, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const Contact = () => {
@@ -54,6 +54,18 @@ const Contact = () => {
                 <Button variant="racing-outline" size="lg">
                   <Phone className="h-5 w-5" />
                   התקשר
+                </Button>
+              </a>
+              <a href="https://www.instagram.com/drs_israel" target="_blank" rel="noreferrer" aria-label="Instagram">
+                <Button variant="racing-outline" size="lg">
+                  <Instagram className="h-5 w-5" />
+                  Instagram
+                </Button>
+              </a>
+              <a href="https://www.facebook.com/people/DRS/61550230950677/" target="_blank" rel="noreferrer" aria-label="Facebook">
+                <Button variant="racing-outline" size="lg">
+                  <Facebook className="h-5 w-5" />
+                  Facebook
                 </Button>
               </a>
             </div>
