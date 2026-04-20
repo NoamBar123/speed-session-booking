@@ -473,6 +473,12 @@ const Cart = () => {
                   <span className="font-display text-lg">−{discount} ₪</span>
                 </div>
               )}
+              {giftCardDiscount > 0 && (
+                <div className="flex items-center justify-between text-sm text-primary">
+                  <span className="font-racing uppercase tracking-wider">כרטיס מתנה ({giftCardSessionsUsed} סשנים)</span>
+                  <span className="font-display text-lg">−{giftCardDiscount} ₪</span>
+                </div>
+              )}
               <div className="border-t border-border pt-3 flex items-center justify-between">
                 <span className="font-racing uppercase tracking-wider text-muted-foreground">
                   סה״כ לתשלום
@@ -488,13 +494,15 @@ const Cart = () => {
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
+                ) : finalTotal === 0 ? (
+                  <Check className="h-4 w-4" />
                 ) : (
                   <CreditCard className="h-4 w-4" />
                 )}
-                שלם {finalTotal} ₪
+                {finalTotal === 0 ? "אשר הזמנה (חינם)" : `שלם ${finalTotal} ₪`}
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3 font-racing uppercase tracking-wider">
-                סליקה מאובטחת SSL
+                {finalTotal === 0 ? "כוסה במלואו ע״י כרטיס מתנה" : "סליקה מאובטחת SSL"}
               </p>
             </div>
           </>
