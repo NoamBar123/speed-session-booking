@@ -1,10 +1,25 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageCircle, X, Send, Loader2, RotateCcw } from "lucide-react";
+import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
+import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
+import { supabase } from "@/integrations/supabase/client";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type CartSuggestion = {
+  date: string;
+  time: string;
+  stationType: StationType;
+  quantity: number;
+};
+
+type Msg = {
+  role: "user" | "assistant";
+  content: string;
+  suggestion?: CartSuggestion | null;
+  added?: boolean;
+};
 
 const SESSION_KEY = "drs_chat_session";
 const HISTORY_KEY = "drs_chat_messages";
