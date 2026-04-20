@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { format, addDays, startOfDay } from "date-fns";
-import { he } from "date-fns/locale";
+import { he as heLocale, enUS } from "date-fns/locale";
 import { Calendar as CalendarIcon, ShoppingCart, Lock, Plus, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
+import { useStationLabel } from "@/lib/stationLabel";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 
 const DEFAULT_SESSION_PRICE = 1;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
-// Open days: Tue (2), Wed (3), Thu (4), Sat (6)
 const OPEN_DAYS = new Set([2, 3, 4, 6]);
 const isOpenDay = (date: Date) => OPEN_DAYS.has(date.getDay());
 
@@ -22,7 +23,6 @@ const slotsForDate = (date: Date, stationType: StationType): string[] => {
   const startHour = day === 6 ? 12 : 17;
   const endHour = 22;
   const slots: string[] = [];
-  // Wheelie sessions are 15 minutes; everything else is 30 minutes
   const stepMinutes = stationType === "wheelie" ? 15 : 30;
   for (let h = startHour; h < endHour; h++) {
     for (let m = 0; m < 60; m += stepMinutes) {
@@ -33,6 +33,9 @@ const slotsForDate = (date: Date, stationType: StationType): string[] => {
 };
 
 const Booking = () => {
+  const { t, i18n } = useTranslation();
+  const stLabel = useStationLabel();
+  const dateLocale = i18n.language?.startsWith("he") ? heLocale : enUS;
   const { addOne, removeOne, countForSlot, items, total } = useCart();
   const [selectedDate, setSelectedDate] = useState<Date>(startOfDay(new Date()));
   const [stationType, setStationType] = useState<StationType>("formula");
@@ -40,13 +43,11 @@ const Booking = () => {
   const [loading, setLoading] = useState(false);
   const [sessionPrice, setSessionPrice] = useState<number>(DEFAULT_SESSION_PRICE);
 
-  // Show next ~30 days, but only open days (Tue/Wed/Thu/Sat)
   const days = useMemo(() => {
     const today = startOfDay(new Date());
     return Array.from({ length: 30 }, (_, i) => addDays(today, i)).filter(isOpenDay);
   }, []);
 
-  // Ensure the initially-selected date is an open day
   useEffect(() => {
     if (!isOpenDay(selectedDate) && days.length > 0) {
       setSelectedDate(days[0]);
@@ -57,10 +58,9 @@ const Booking = () => {
   const dateKey = format(selectedDate, "yyyy-MM-dd");
   const slots = slotsForDate(selectedDate, stationType);
   const stationCount = STATION_META[stationType].count;
-  const sessionDurationLabel = stationType === "wheelie" ? "15 דקות" : "30 דקות";
+  const sessionDurationLabel = stationType === "wheelie" ? t("booking.duration15") : t("booking.duration30");
   const itemPrice = STATION_META[stationType].priceOverride ?? sessionPrice;
 
-  // Load session price from site_settings
   useEffect(() => {
     (async () => {
       const { data } = await supabase
@@ -107,23 +107,18 @@ const Booking = () => {
       <main className="flex-1 container py-12">
         <div className="mb-10">
           <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-2">
-            // הזמנת סשן
+            {t("booking.badge")}
           </div>
           <h1 className="font-display text-4xl md:text-5xl uppercase">
-            בחר <span className="text-gradient">עמדה, תאריך ושעה</span>
+            {t("booking.title1")} <span className="text-gradient">{t("booking.title2")}</span>
           </h1>
-          <p className="text-muted-foreground mt-2">
-            סשנים של 30 דקות · עמדת Wheelie ברבע שעה · 11 עמדות במתחם.
-          </p>
-          <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">
-            ✓ ניתן להזמין מספר עמדות לאותה שעה · תשלום מאובטח
-          </p>
+          <p className="text-muted-foreground mt-2">{t("booking.subtitle")}</p>
+          <p className="text-xs font-racing uppercase tracking-[0.2em] text-accent mt-2">{t("booking.note")}</p>
         </div>
 
-        {/* Station type picker */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
-            סוג עמדה
+            {t("booking.stationType")}
           </div>
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
             {STATION_TYPES.map((st) => {
@@ -141,10 +136,10 @@ const Booking = () => {
                 >
                   <div className="text-2xl mb-1">{meta.emoji}</div>
                   <div className="font-display text-sm sm:text-lg uppercase leading-tight">
-                    {meta.label}
+                    {stLabel(st)}
                   </div>
                   <div className="text-[10px] font-racing uppercase tracking-widest opacity-80 mt-1">
-                    {meta.priceOverride ? `${meta.priceOverride}₪` : `${meta.count} עמדות`}
+                    {meta.priceOverride ? `${meta.priceOverride}₪` : `${meta.count} ${t("chat.stations")}`}
                   </div>
                 </button>
               );
@@ -152,16 +147,15 @@ const Booking = () => {
           </div>
           {(stationType === "flight" || stationType === "gt") && (
             <p className="mt-3 text-[11px] font-racing uppercase tracking-wider text-accent">
-              ✈️ סימולטור הטיסה רץ על עמדת GT — הזמנה אחת תופסת עמדת GT אחת.
+              {t("booking.flightHint")}
             </p>
           )}
         </div>
 
-        {/* Date picker */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
             <CalendarIcon className="h-4 w-4" />
-            תאריך
+            {t("booking.date")}
           </div>
           <div className="flex gap-2 overflow-x-auto pb-2 -mx-2 px-2 snap-x">
             {days.map((d) => {
@@ -178,15 +172,15 @@ const Booking = () => {
                   }`}
                 >
                   <div className="text-[10px] font-racing uppercase tracking-widest opacity-80">
-                    {format(d, "EEE", { locale: he })}
+                    {format(d, "EEE", { locale: dateLocale })}
                   </div>
                   <div className="font-display text-2xl leading-none my-1">{format(d, "d")}</div>
                   <div className="text-[10px] font-racing uppercase opacity-80">
-                    {format(d, "MMM", { locale: he })}
+                    {format(d, "MMM", { locale: dateLocale })}
                   </div>
                   {isSat && (
                     <div className="text-[9px] mt-1 font-racing uppercase tracking-wider text-accent">
-                      יום מלא
+                      {t("booking.fullDay")}
                     </div>
                   )}
                 </button>
@@ -195,18 +189,17 @@ const Booking = () => {
           </div>
         </div>
 
-        {/* Slots */}
         <div className="mb-10">
           <div className="flex items-center justify-between mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
             <span>
-              סשנים זמינים · {STATION_META[stationType].label} · {sessionDurationLabel} · {itemPrice}₪
+              {t("booking.available")} · {stLabel(stationType)} · {sessionDurationLabel} · {itemPrice}₪
             </span>
             <span className="text-xs">
               {selectedDate.getDay() === 6 ? "12:00 – 22:00" : "17:00 – 22:00"}
             </span>
           </div>
           {loading ? (
-            <div className="text-muted-foreground">טוען זמינות...</div>
+            <div className="text-muted-foreground">{t("booking.loading")}</div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
               {slots.map((time) => {
@@ -214,7 +207,6 @@ const Booking = () => {
                 const usedDb = takenCounts.get(slotKey) ?? 0;
                 const inCart = countForSlot(slotKey);
 
-                // Flight runs on GT hardware — cross-block GT and flight at the same slot
                 let crossUsed = 0;
                 if (stationType === "gt" || stationType === "flight") {
                   const otherType = stationType === "gt" ? "flight" : "gt";
@@ -239,11 +231,7 @@ const Booking = () => {
                   >
                     {isFull && <Lock className="absolute top-1.5 right-1.5 h-3 w-3" />}
                     <div className="flex items-center justify-between mb-2">
-                      <div
-                        className={`font-racing font-semibold text-base ${
-                          isFull ? "line-through" : ""
-                        }`}
-                      >
+                      <div className={`font-racing font-semibold text-base ${isFull ? "line-through" : ""}`}>
                         {time}
                       </div>
                       {inCart > 0 && (
@@ -255,7 +243,7 @@ const Booking = () => {
 
                     {isFull ? (
                       <div className="text-[10px] font-racing uppercase tracking-wider text-muted-foreground">
-                        מלא
+                        {t("booking.full")}
                       </div>
                     ) : (
                       <div className="flex items-center justify-between gap-1">
@@ -266,14 +254,14 @@ const Booking = () => {
                           className="h-7 w-7 shrink-0"
                           disabled={inCart === 0}
                           onClick={() => removeOne(slotKey)}
-                          aria-label="הסר עמדה"
+                          aria-label={t("booking.removeStation")}
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
                         <div className="text-[10px] text-center font-racing uppercase tracking-wider text-muted-foreground flex-1">
                           {remaining > 0
-                            ? `נותרו ${remaining}/${stationCount}`
-                            : "הוספת מקס׳"}
+                            ? t("booking.remaining", { n: remaining, total: stationCount })
+                            : t("booking.maxAdded")}
                         </div>
                         <Button
                           type="button"
@@ -282,14 +270,9 @@ const Booking = () => {
                           className="h-7 w-7 shrink-0"
                           disabled={remaining <= 0}
                           onClick={() =>
-                            addOne({
-                              date: dateKey,
-                              time,
-                              stationType,
-                              price: itemPrice,
-                            })
+                            addOne({ date: dateKey, time, stationType, price: itemPrice })
                           }
-                          aria-label="הוסף עמדה"
+                          aria-label={t("booking.addStation")}
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </Button>
@@ -302,23 +285,23 @@ const Booking = () => {
           )}
         </div>
 
-        {/* Sticky cart summary */}
         {items.length > 0 && (
           <div className="sticky bottom-4 z-30">
             <div className="container px-0">
               <div className="bg-card border-2 border-primary p-4 flex items-center justify-between gap-4 shadow-red animate-fade-up">
                 <div>
                   <div className="text-xs font-racing uppercase tracking-wider text-muted-foreground">
-                    בסל
+                    {t("booking.inCart")}
                   </div>
                   <div className="font-display text-xl">
-                    {items.length} עמדות · <span className="text-gradient">{total} ₪</span>
+                    {t("booking.stationsInCart", { n: items.length })} ·{" "}
+                    <span className="text-gradient">{total} ₪</span>
                   </div>
                 </div>
                 <Link to="/cart">
                   <Button variant="racing" size="lg">
                     <ShoppingCart className="h-4 w-4" />
-                    לסל הקניות
+                    {t("booking.toCart")}
                   </Button>
                 </Link>
               </div>

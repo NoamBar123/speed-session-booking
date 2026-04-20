@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Trash2, ShoppingCart, ArrowLeft, Loader2, CreditCard, Tag, X, Check, MessageSquare, Gift } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Trash2, ShoppingCart, ArrowLeft, ArrowRight, Loader2, CreditCard, Tag, X, Check, MessageSquare, Gift } from "lucide-react";
 import { format, parse } from "date-fns";
-import { he } from "date-fns/locale";
+import { he as heLocale, enUS } from "date-fns/locale";
 import { z } from "zod";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -12,15 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart, STATION_META } from "@/contexts/CartContext";
+import { useStationLabel } from "@/lib/stationLabel";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
-const guestSchema = z.object({
-  guest_name: z.string().trim().min(2, "שם מלא קצר מדי").max(100),
-  guest_phone: z.string().trim().min(9, "טלפון לא תקין").max(20),
-  guest_email: z.string().trim().email("אימייל לא תקין").max(255).optional().or(z.literal("")),
-});
 
 interface AppliedCoupon {
   code: string;
@@ -35,6 +31,10 @@ interface AppliedGiftCard {
 }
 
 const Cart = () => {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.language?.startsWith("he");
+  const dateLocale = isRtl ? heLocale : enUS;
+  const stLabel = useStationLabel();
   const { items, remove, clear, total } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -60,10 +60,15 @@ const Cart = () => {
     userId: string | null;
   } | null>(null);
 
+  const guestSchema = z.object({
+    guest_name: z.string().trim().min(2, t("cart.nameShort")).max(100),
+    guest_phone: z.string().trim().min(9, t("cart.phoneInvalid")).max(20),
+    guest_email: z.string().trim().email(t("cart.emailInvalid")).max(255).optional().or(z.literal("")),
+  });
+
   const discount = coupon ? Math.floor((total * coupon.discount_percent) / 100) : 0;
   const afterCoupon = Math.max(0, total - discount);
 
-  // Gift card covers up to N sessions (most expensive first) of the post-coupon prices
   const giftCardSessionsUsed = giftCard
     ? Math.min(giftCard.sessions_remaining, items.length)
     : 0;
@@ -86,12 +91,12 @@ const Cart = () => {
         body: { code, email: guest.guest_email || undefined },
       });
       if (error || !data?.valid) {
-        toast.error(data?.reason || "קופון לא תקין");
+        toast.error(data?.reason || t("cart.couponInvalid"));
         setCoupon(null);
         return;
       }
       setCoupon({ code: data.code, discount_percent: data.discount_percent });
-      toast.success(`קופון הוחל! ${data.discount_percent}% הנחה`);
+      toast.success(t("cart.couponApplied", { n: data.discount_percent }));
     } finally {
       setApplyingCoupon(false);
     }
@@ -106,7 +111,7 @@ const Cart = () => {
         body: { code },
       });
       if (error || !data?.valid) {
-        toast.error(data?.reason || "כרטיס מתנה לא תקין");
+        toast.error(data?.reason || t("cart.giftcardInvalid"));
         setGiftCard(null);
         return;
       }
@@ -116,7 +121,7 @@ const Cart = () => {
         sessions_remaining: data.card.sessions_remaining,
         package_name: data.card.package_name,
       });
-      toast.success(`כרטיס מתנה הוחל! ${data.card.sessions_remaining} סשנים זמינים`);
+      toast.success(t("cart.giftcardApplied", { n: data.card.sessions_remaining }));
     } finally {
       setApplyingGiftCard(false);
     }
@@ -136,7 +141,7 @@ const Cart = () => {
         contactPhone = parsed.guest_phone;
         contactEmail = parsed.guest_email || undefined;
       } catch (err: any) {
-        toast.error(err?.errors?.[0]?.message || "אנא מלאו פרטי קשר");
+        toast.error(err?.errors?.[0]?.message || t("cart.fillContact"));
         return;
       }
     } else {
@@ -145,7 +150,7 @@ const Cart = () => {
         .select("full_name, phone, email")
         .eq("user_id", user.id)
         .maybeSingle();
-      contactName = profile?.full_name || user.email || "לקוח";
+      contactName = profile?.full_name || user.email || "Customer";
       contactPhone = profile?.phone || "";
       contactEmail = profile?.email || user.email || undefined;
     }
@@ -159,7 +164,6 @@ const Cart = () => {
       price: i.price,
     }));
 
-    // If gift card covers everything (final amount = 0), call checkout directly to create bookings
     if (finalTotal === 0) {
       try {
         const { data, error } = await supabase.functions.invoke("tranzila-checkout", {
@@ -176,7 +180,7 @@ const Cart = () => {
           },
         });
         if (error || !data?.free) {
-          toast.error(data?.error || "שגיאה ביצירת ההזמנה");
+          toast.error(data?.error || t("cart.orderError"));
           return;
         }
         clear();
@@ -185,7 +189,7 @@ const Cart = () => {
         setGiftCard(null);
         setGiftCardInput("");
         setNotes("");
-        toast.success("ההזמנה אושרה! נתראה במסלול 🏁");
+        toast.success(t("cart.orderConfirmed"));
         navigate(user ? "/account" : "/");
       } finally {
         setSubmitting(false);
@@ -216,14 +220,16 @@ const Cart = () => {
     setGiftCard(null);
     setGiftCardInput("");
     setNotes("");
-    toast.success("התשלום בוצע בהצלחה! נתראה במסלול 🏁");
+    toast.success(t("cart.paymentSuccess"));
     navigate(user ? "/account" : "/");
   };
 
   const handleCancelCheckout = async () => {
     setCheckoutSession(null);
-    toast.info("התשלום בוטל.");
+    toast.info(t("cart.paymentCanceled"));
   };
+
+  const BackArrow = isRtl ? ArrowLeft : ArrowRight;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -233,20 +239,20 @@ const Cart = () => {
           to="/book"
           className="inline-flex items-center gap-2 text-sm font-racing uppercase tracking-wider text-muted-foreground hover:text-primary mb-6"
         >
-          <ArrowLeft className="h-4 w-4 rotate-180" />
-          המשך הזמנה
+          <BackArrow className="h-4 w-4 rotate-180" />
+          {t("cart.backToBook")}
         </Link>
 
         <h1 className="font-display text-4xl md:text-5xl uppercase mb-8">
-          סל <span className="text-gradient">הקניות</span>
+          {t("cart.title1")} <span className="text-gradient">{t("cart.title2")}</span>
         </h1>
 
         {items.length === 0 ? (
           <div className="text-center py-20 border border-dashed border-border">
             <ShoppingCart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground mb-6">הסל ריק</p>
+            <p className="text-muted-foreground mb-6">{t("cart.empty")}</p>
             <Link to="/book">
-              <Button variant="racing">בחר סשן</Button>
+              <Button variant="racing">{t("cart.pickSession")}</Button>
             </Link>
           </div>
         ) : (
@@ -274,10 +280,10 @@ const Cart = () => {
                   >
                     <div>
                       <div className="font-display text-lg">
-                        {format(dt, "EEEE, d בMMM", { locale: he })} · {i.time}
+                        {format(dt, "EEEE, d MMM", { locale: dateLocale })} · {i.time}
                       </div>
                       <div className="text-xs font-racing uppercase tracking-wider text-muted-foreground">
-                        {meta.emoji} {count} עמדת {meta.label} · 30 דקות
+                        {meta.emoji} {t("cart.perStation", { n: count, label: stLabel(i.stationType) })}
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
@@ -286,7 +292,7 @@ const Cart = () => {
                         variant="ghostDark"
                         size="icon"
                         onClick={() => groupItems.forEach((g) => remove(g.id))}
-                        aria-label="הסר"
+                        aria-label={t("common.remove")}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -300,15 +306,15 @@ const Cart = () => {
               <div className="bg-card border border-border p-6 mb-6 space-y-4">
                 <div>
                   <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-1">
-                    // פרטי קשר
+                    {t("cart.contactBadge")}
                   </div>
-                  <h2 className="font-display text-2xl uppercase">השלימו פרטים</h2>
+                  <h2 className="font-display text-2xl uppercase">{t("cart.contactTitle")}</h2>
                   <p className="text-xs text-muted-foreground mt-1 font-racing uppercase tracking-wider">
-                    אין צורך בהרשמה — נחזור אליכם לאישור
+                    {t("cart.contactSub")}
                   </p>
                 </div>
                 <div>
-                  <Label htmlFor="guest_name">שם מלא *</Label>
+                  <Label htmlFor="guest_name">{t("cart.fullName")}</Label>
                   <Input
                     id="guest_name"
                     value={guest.guest_name}
@@ -318,7 +324,7 @@ const Cart = () => {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="guest_phone">טלפון *</Label>
+                  <Label htmlFor="guest_phone">{t("cart.phone")}</Label>
                   <Input
                     id="guest_phone"
                     type="tel"
@@ -329,7 +335,7 @@ const Cart = () => {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="guest_email">אימייל (אופציונלי)</Label>
+                  <Label htmlFor="guest_email">{t("cart.email")}</Label>
                   <Input
                     id="guest_email"
                     type="email"
@@ -341,11 +347,10 @@ const Cart = () => {
               </div>
             )}
 
-            {/* Coupon */}
             <div className="bg-card border border-border p-6 mb-6">
               <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
                 <Tag className="h-4 w-4" />
-                קוד הנחה
+                {t("cart.coupon")}
               </div>
               {coupon ? (
                 <div className="flex items-center justify-between bg-accent/10 border border-accent/40 px-4 py-3">
@@ -354,7 +359,7 @@ const Cart = () => {
                     <div>
                       <div className="font-display text-base">{coupon.code}</div>
                       <div className="text-xs text-muted-foreground">
-                        {coupon.discount_percent}% הנחה · חיסכון {discount} ₪
+                        {t("cart.discount", { n: coupon.discount_percent, amount: discount })}
                       </div>
                     </div>
                   </div>
@@ -372,7 +377,7 @@ const Cart = () => {
               ) : (
                 <div className="flex gap-2">
                   <Input
-                    placeholder="הזן קוד"
+                    placeholder={t("cart.couponPlaceholder")}
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                     maxLength={50}
@@ -383,17 +388,16 @@ const Cart = () => {
                     onClick={applyCoupon}
                     disabled={applyingCoupon || !couponInput.trim()}
                   >
-                    {applyingCoupon ? <Loader2 className="h-4 w-4 animate-spin" /> : "החל"}
+                    {applyingCoupon ? <Loader2 className="h-4 w-4 animate-spin" /> : t("common.apply")}
                   </Button>
                 </div>
               )}
             </div>
 
-            {/* Gift Card */}
             <div className="bg-card border border-border p-6 mb-6">
               <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
                 <Gift className="h-4 w-4" />
-                כרטיס מתנה
+                {t("cart.giftcard")}
               </div>
               {giftCard ? (
                 <div className="flex items-center justify-between bg-primary/10 border border-primary/40 px-4 py-3">
@@ -402,10 +406,15 @@ const Cart = () => {
                     <div>
                       <div className="font-display text-base font-mono">{giftCard.code}</div>
                       <div className="text-xs text-muted-foreground">
-                        מכסה {giftCardSessionsUsed} מתוך {items.length} סשנים · חיסכון {giftCardDiscount} ₪
-                        {giftCard.sessions_remaining > giftCardSessionsUsed && (
-                          <> · ישארו {giftCard.sessions_remaining - giftCardSessionsUsed} בכרטיס</>
-                        )}
+                        {t("cart.giftcardCovers", {
+                          used: giftCardSessionsUsed,
+                          total: items.length,
+                          amount: giftCardDiscount,
+                        })}
+                        {giftCard.sessions_remaining > giftCardSessionsUsed &&
+                          t("cart.giftcardRemaining", {
+                            n: giftCard.sessions_remaining - giftCardSessionsUsed,
+                          })}
                       </div>
                     </div>
                   </div>
@@ -435,20 +444,19 @@ const Cart = () => {
                     onClick={applyGiftCard}
                     disabled={applyingGiftCard || !giftCardInput.trim()}
                   >
-                    {applyingGiftCard ? <Loader2 className="h-4 w-4 animate-spin" /> : "החל"}
+                    {applyingGiftCard ? <Loader2 className="h-4 w-4 animate-spin" /> : t("common.apply")}
                   </Button>
                 </div>
               )}
             </div>
 
-            {/* Notes */}
             <div className="bg-card border border-border p-6 mb-6">
               <div className="flex items-center gap-2 mb-3 text-sm font-racing uppercase tracking-wider text-muted-foreground">
                 <MessageSquare className="h-4 w-4" />
-                הערות להזמנה (אופציונלי)
+                {t("cart.notes")}
               </div>
               <Textarea
-                placeholder="לדוגמה: יום הולדת ליובל, חגיגה של 5 חברים, הוספת בלון..."
+                placeholder={t("cart.notesPlaceholder")}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value.slice(0, 500))}
                 maxLength={500}
@@ -463,25 +471,29 @@ const Cart = () => {
             <div className="bg-card border-2 border-primary p-6 shadow-red space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-racing uppercase tracking-wider text-muted-foreground">
-                  סכום
+                  {t("cart.sum")}
                 </span>
                 <span className="font-display text-lg">{total} ₪</span>
               </div>
               {discount > 0 && (
                 <div className="flex items-center justify-between text-sm text-accent">
-                  <span className="font-racing uppercase tracking-wider">הנחה ({coupon?.code})</span>
+                  <span className="font-racing uppercase tracking-wider">
+                    {t("cart.couponLine", { code: coupon?.code })}
+                  </span>
                   <span className="font-display text-lg">−{discount} ₪</span>
                 </div>
               )}
               {giftCardDiscount > 0 && (
                 <div className="flex items-center justify-between text-sm text-primary">
-                  <span className="font-racing uppercase tracking-wider">כרטיס מתנה ({giftCardSessionsUsed} סשנים)</span>
+                  <span className="font-racing uppercase tracking-wider">
+                    {t("cart.giftcardLine", { n: giftCardSessionsUsed })}
+                  </span>
                   <span className="font-display text-lg">−{giftCardDiscount} ₪</span>
                 </div>
               )}
               <div className="border-t border-border pt-3 flex items-center justify-between">
                 <span className="font-racing uppercase tracking-wider text-muted-foreground">
-                  סה״כ לתשלום
+                  {t("cart.totalToPay")}
                 </span>
                 <span className="font-display text-3xl text-gradient">{finalTotal} ₪</span>
               </div>
@@ -499,10 +511,10 @@ const Cart = () => {
                 ) : (
                   <CreditCard className="h-4 w-4" />
                 )}
-                {finalTotal === 0 ? "אשר הזמנה (חינם)" : `שלם ${finalTotal} ₪`}
+                {finalTotal === 0 ? t("cart.confirmFree") : t("cart.pay", { amount: finalTotal })}
               </Button>
               <p className="text-xs text-muted-foreground text-center mt-3 font-racing uppercase tracking-wider">
-                {finalTotal === 0 ? "כוסה במלואו ע״י כרטיס מתנה" : "סליקה מאובטחת SSL"}
+                {finalTotal === 0 ? t("cart.coveredByGift") : t("cart.secure")}
               </p>
             </div>
           </>
@@ -525,7 +537,7 @@ const Cart = () => {
           onCancel={handleCancelCheckout}
           onUnavailable={() => {
             setCheckoutSession(null);
-            toast.error("אחד הסשנים נתפס בינתיים — בחרו שעה אחרת.");
+            toast.error(t("cart.slotTaken"));
           }}
         />
       )}
