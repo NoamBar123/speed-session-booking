@@ -142,10 +142,12 @@ export default function BlocksTab({ password }: { password: string }) {
           <Select value={form.station_type} onValueChange={(v) => setForm({ ...form, station_type: v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">כל העמדות</SelectItem>
+            <SelectItem value="all">כל העמדות</SelectItem>
               <SelectItem value="formula">{STATION_META.formula.label}</SelectItem>
               <SelectItem value="gt">{STATION_META.gt.label}</SelectItem>
               <SelectItem value="motogp">{STATION_META.motogp.label}</SelectItem>
+              <SelectItem value="flight">{STATION_META.flight.label}</SelectItem>
+              <SelectItem value="wheelie">{STATION_META.wheelie.label}</SelectItem>
             </SelectContent>
           </Select>
         </div>
