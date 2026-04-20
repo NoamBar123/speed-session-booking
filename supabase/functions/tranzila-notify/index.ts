@@ -38,8 +38,9 @@ Deno.serve(async (req) => {
 
     const responseCode = params["Response"] ?? params["response"] ?? "";
     const checkoutId = params["checkout_id"] ?? params["udf1"] ?? "";
+    const udf71 = params["u71"] ?? params["U71"] ?? "";
 
-    if (!checkoutId) {
+    if (!checkoutId && !udf71) {
       console.error("[tranzila-notify] missing checkout_id");
       return new Response("missing checkout_id", { status: 400, headers: corsHeaders });
     }
@@ -48,6 +49,44 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+
+    // ==================== GIFT CARD PAYMENT ====================
+    // Identified by udf71 = "giftcard:<card_id>" OR checkout_id starting with "gc_"
+    const isGiftCard =
+      udf71.startsWith("giftcard:") || checkoutId.startsWith("gc_");
+
+    if (isGiftCard) {
+      const cardId = udf71.startsWith("giftcard:")
+        ? udf71.slice("giftcard:".length)
+        : null;
+
+      const lookup = supabase.from("gift_cards").select("*");
+      const { data: card } = cardId
+        ? await lookup.eq("id", cardId).maybeSingle()
+        : await lookup.eq("checkout_id", checkoutId).maybeSingle();
+
+      if (!card) {
+        console.error(`[tranzila-notify] gift card not found for ${checkoutId}/${udf71}`);
+        return new Response("OK", { status: 200, headers: corsHeaders });
+      }
+
+      if (responseCode === "000") {
+        if (card.payment_status !== "paid") {
+          await supabase
+            .from("gift_cards")
+            .update({ payment_status: "paid" })
+            .eq("id", card.id);
+          console.log(`[tranzila-notify] gift card ${card.code} marked paid`);
+        }
+      } else {
+        await supabase
+          .from("gift_cards")
+          .update({ payment_status: "pending", status: "cancelled" })
+          .eq("id", card.id);
+        console.log(`[tranzila-notify] gift card ${card.code} payment failed`);
+      }
+      return new Response("OK", { status: 200, headers: corsHeaders });
+    }
 
     // Look up the pending checkout payload
     const { data: pending, error: fetchErr } = await supabase
