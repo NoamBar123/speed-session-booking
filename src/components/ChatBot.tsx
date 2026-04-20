@@ -1,10 +1,25 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageCircle, X, Send, Loader2, RotateCcw } from "lucide-react";
+import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
+import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
+import { supabase } from "@/integrations/supabase/client";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type CartSuggestion = {
+  date: string;
+  time: string;
+  stationType: StationType;
+  quantity: number;
+};
+
+type Msg = {
+  role: "user" | "assistant";
+  content: string;
+  suggestion?: CartSuggestion | null;
+  added?: boolean;
+};
 
 const SESSION_KEY = "drs_chat_session";
 const HISTORY_KEY = "drs_chat_messages";
@@ -24,9 +39,25 @@ const ChatBot = () => {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sessionPrice, setSessionPrice] = useState<number>(100);
+  const { addOne } = useCart();
   const sessionIdRef = useRef<string>("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "session_price_ils")
+        .maybeSingle();
+      if (data?.value != null) {
+        const v = typeof data.value === "number" ? data.value : Number(data.value);
+        if (!isNaN(v) && v > 0) setSessionPrice(v);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     sessionIdRef.current = getOrCreateSessionId();
@@ -106,7 +137,8 @@ const ChatBot = () => {
 
       const data = await resp.json();
       const content = (data?.content as string) || "מצטער, לא הצלחתי לענות.";
-      setMessages((prev) => [...prev, { role: "assistant", content }]);
+      const suggestion = (data?.suggestion as CartSuggestion | null) ?? null;
+      setMessages((prev) => [...prev, { role: "assistant", content, suggestion }]);
     } catch (e) {
       console.error(e);
       toast({
@@ -133,6 +165,22 @@ const ChatBot = () => {
     localStorage.removeItem(HISTORY_KEY);
     localStorage.removeItem(SESSION_KEY);
     sessionIdRef.current = getOrCreateSessionId();
+  };
+
+  const handleAddSuggestion = (msgIndex: number, s: CartSuggestion) => {
+    const meta = STATION_META[s.stationType];
+    const price = meta.priceOverride ?? sessionPrice;
+    const qty = Math.max(1, Math.min(meta.count, s.quantity || 1));
+    for (let i = 0; i < qty; i++) {
+      addOne({ date: s.date, time: s.time, stationType: s.stationType, price });
+    }
+    setMessages((prev) =>
+      prev.map((m, i) => (i === msgIndex ? { ...m, added: true } : m)),
+    );
+    toast({
+      title: "נוסף לעגלה ✓",
+      description: `${meta.emoji} ${meta.label} · ${s.date} · ${s.time}${qty > 1 ? ` × ${qty}` : ""}`,
+    });
   };
 
   const suggestions = [
@@ -217,7 +265,7 @@ const ChatBot = () => {
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={`flex ${m.role === "user" ? "justify-start" : "justify-end"}`}
+                className={`flex flex-col ${m.role === "user" ? "items-start" : "items-end"} gap-2`}
               >
                 <div
                   className={`max-w-[85%] px-3 py-2 text-sm leading-relaxed ${
@@ -234,6 +282,49 @@ const ChatBot = () => {
                     m.content
                   )}
                 </div>
+
+                {m.role === "assistant" && m.suggestion && (
+                  <div className="max-w-[85%] w-full bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/40 p-3 space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-racing uppercase tracking-wider text-primary">
+                      <ShoppingCart className="h-3.5 w-3.5" />
+                      הצעת הזמנה
+                    </div>
+                    <div className="text-sm text-foreground">
+                      <span className="text-lg">{STATION_META[m.suggestion.stationType].emoji}</span>{" "}
+                      <strong>{STATION_META[m.suggestion.stationType].label}</strong>
+                      {" · "}
+                      {m.suggestion.date} בשעה {m.suggestion.time}
+                      {m.suggestion.quantity > 1 && ` · ${m.suggestion.quantity} עמדות`}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {(STATION_META[m.suggestion.stationType].priceOverride ?? sessionPrice) *
+                        (m.suggestion.quantity || 1)}
+                      ₪
+                    </div>
+                    {m.added ? (
+                      <div className="flex gap-2">
+                        <div className="flex-1 flex items-center justify-center gap-1.5 text-xs text-primary border border-primary/40 py-2">
+                          <Check className="h-3.5 w-3.5" /> נוסף לעגלה
+                        </div>
+                        <Button asChild size="sm" variant="racing" className="text-xs">
+                          <Link to="/cart" onClick={() => setOpen(false)}>
+                            לעגלה
+                          </Link>
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        onClick={() => handleAddSuggestion(i, m.suggestion!)}
+                        size="sm"
+                        variant="racing"
+                        className="w-full"
+                      >
+                        <ShoppingCart className="h-4 w-4 ml-1" />
+                        הוסף לעגלה
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
 
