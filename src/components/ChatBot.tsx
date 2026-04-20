@@ -39,9 +39,25 @@ const ChatBot = () => {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sessionPrice, setSessionPrice] = useState<number>(100);
+  const { addOne } = useCart();
   const sessionIdRef = useRef<string>("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "session_price_ils")
+        .maybeSingle();
+      if (data?.value != null) {
+        const v = typeof data.value === "number" ? data.value : Number(data.value);
+        if (!isNaN(v) && v > 0) setSessionPrice(v);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     sessionIdRef.current = getOrCreateSessionId();
