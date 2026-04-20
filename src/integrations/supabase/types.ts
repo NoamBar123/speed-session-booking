@@ -60,6 +60,7 @@ export type Database = {
           guest_name: string | null
           guest_phone: string | null
           id: string
+          notes: string | null
           package_purchase_id: string | null
           payment_status: string
           price_ils: number
@@ -80,6 +81,7 @@ export type Database = {
           guest_name?: string | null
           guest_phone?: string | null
           id?: string
+          notes?: string | null
           package_purchase_id?: string | null
           payment_status?: string
           price_ils?: number
@@ -100,6 +102,7 @@ export type Database = {
           guest_name?: string | null
           guest_phone?: string | null
           id?: string
+          notes?: string | null
           package_purchase_id?: string | null
           payment_status?: string
           price_ils?: number
@@ -261,6 +264,84 @@ export type Database = {
         }
         Relationships: []
       }
+      newsletter_campaigns: {
+        Row: {
+          body_html: string
+          body_text: string | null
+          created_at: string
+          id: string
+          recipients_failed: number
+          recipients_sent: number
+          recipients_total: number
+          scheduled_for: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          body_html: string
+          body_text?: string | null
+          created_at?: string
+          id?: string
+          recipients_failed?: number
+          recipients_sent?: number
+          recipients_total?: number
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          body_html?: string
+          body_text?: string | null
+          created_at?: string
+          id?: string
+          recipients_failed?: number
+          recipients_sent?: number
+          recipients_total?: number
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      newsletter_subscribers: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          source: string | null
+          status: string
+          subscribed_at: string
+          unsubscribed_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id?: string
+          source?: string | null
+          status?: string
+          subscribed_at?: string
+          unsubscribed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          source?: string | null
+          status?: string
+          subscribed_at?: string
+          unsubscribed_at?: string | null
+        }
+        Relationships: []
+      }
       package_purchases: {
         Row: {
           amount_paid_ils: number
@@ -366,6 +447,7 @@ export type Database = {
           guest_phone: string | null
           id: string
           items: Json
+          notes: string | null
           status: string
           user_id: string | null
         }
@@ -381,6 +463,7 @@ export type Database = {
           guest_phone?: string | null
           id?: string
           items: Json
+          notes?: string | null
           status?: string
           user_id?: string | null
         }
@@ -396,6 +479,7 @@ export type Database = {
           guest_phone?: string | null
           id?: string
           items?: Json
+          notes?: string | null
           status?: string
           user_id?: string | null
         }
