@@ -14,6 +14,7 @@ import Admin from "./pages/Admin.tsx";
 import Accessibility from "./pages/Accessibility.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import ChatBot from "./components/ChatBot";
+import WhatsAppFloat from "./components/WhatsAppFloat";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
             <ChatBot />
+            <WhatsAppFloat />
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>
