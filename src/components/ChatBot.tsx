@@ -265,7 +265,7 @@ const ChatBot = () => {
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={`flex ${m.role === "user" ? "justify-start" : "justify-end"}`}
+                className={`flex flex-col ${m.role === "user" ? "items-start" : "items-end"} gap-2`}
               >
                 <div
                   className={`max-w-[85%] px-3 py-2 text-sm leading-relaxed ${
@@ -282,6 +282,49 @@ const ChatBot = () => {
                     m.content
                   )}
                 </div>
+
+                {m.role === "assistant" && m.suggestion && (
+                  <div className="max-w-[85%] w-full bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/40 p-3 space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-racing uppercase tracking-wider text-primary">
+                      <ShoppingCart className="h-3.5 w-3.5" />
+                      הצעת הזמנה
+                    </div>
+                    <div className="text-sm text-foreground">
+                      <span className="text-lg">{STATION_META[m.suggestion.stationType].emoji}</span>{" "}
+                      <strong>{STATION_META[m.suggestion.stationType].label}</strong>
+                      {" · "}
+                      {m.suggestion.date} בשעה {m.suggestion.time}
+                      {m.suggestion.quantity > 1 && ` · ${m.suggestion.quantity} עמדות`}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {(STATION_META[m.suggestion.stationType].priceOverride ?? sessionPrice) *
+                        (m.suggestion.quantity || 1)}
+                      ₪
+                    </div>
+                    {m.added ? (
+                      <div className="flex gap-2">
+                        <div className="flex-1 flex items-center justify-center gap-1.5 text-xs text-primary border border-primary/40 py-2">
+                          <Check className="h-3.5 w-3.5" /> נוסף לעגלה
+                        </div>
+                        <Button asChild size="sm" variant="racing" className="text-xs">
+                          <Link to="/cart" onClick={() => setOpen(false)}>
+                            לעגלה
+                          </Link>
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        onClick={() => handleAddSuggestion(i, m.suggestion!)}
+                        size="sm"
+                        variant="racing"
+                        className="w-full"
+                      >
+                        <ShoppingCart className="h-4 w-4 ml-1" />
+                        הוסף לעגלה
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
 
