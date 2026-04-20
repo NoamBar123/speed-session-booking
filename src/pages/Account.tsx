@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { format, parse } from "date-fns";
-import { he } from "date-fns/locale";
+import { he as heLocale, enUS } from "date-fns/locale";
 import { Calendar, Trash2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -19,6 +20,8 @@ interface Booking {
 }
 
 const Account = () => {
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language?.startsWith("he") ? heLocale : enUS;
   const { user, loading } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [busy, setBusy] = useState(true);
@@ -40,11 +43,11 @@ const Account = () => {
   const cancel = async (id: string) => {
     const { error } = await supabase.from("bookings").delete().eq("id", id);
     if (error) {
-      toast.error("שגיאה בביטול");
+      toast.error(t("account.cancelError"));
       return;
     }
     setBookings((b) => b.filter((x) => x.id !== id));
-    toast.success("הסשן בוטל");
+    toast.success(t("account.canceled"));
   };
 
   if (loading) return null;
@@ -59,28 +62,30 @@ const Account = () => {
       <main className="flex-1 container py-12 max-w-3xl">
         <div className="mb-8">
           <div className="text-xs font-racing uppercase tracking-[0.3em] text-primary mb-2">
-            // החשבון שלי
+            {t("account.badge")}
           </div>
           <h1 className="font-display text-4xl md:text-5xl uppercase">
-            ה<span className="text-gradient">סשנים</span> שלי
+            {t("account.title1")}
+            <span className="text-gradient">{t("account.title2")}</span>{" "}
+            {t("account.title3")}
           </h1>
           <p className="text-muted-foreground mt-2 font-racing">{user.email}</p>
         </div>
 
         {busy ? (
-          <div className="text-muted-foreground">טוען...</div>
+          <div className="text-muted-foreground">{t("common.loading")}</div>
         ) : (
           <>
             <section className="mb-10">
               <h2 className="font-display text-xl uppercase mb-4 flex items-center gap-2">
                 <Calendar className="h-5 w-5 text-primary" />
-                קרובים
+                {t("account.upcoming")}
               </h2>
               {upcoming.length === 0 ? (
                 <div className="p-8 border border-dashed border-border text-center text-muted-foreground">
-                  אין סשנים קרובים.{" "}
+                  {t("account.none")}{" "}
                   <Link to="/book" className="text-primary underline">
-                    הזמן עכשיו
+                    {t("account.bookNow")}
                   </Link>
                 </div>
               ) : (
@@ -94,7 +99,8 @@ const Account = () => {
                       >
                         <div>
                           <div className="font-display">
-                            {format(dt, "EEEE, d בMMM yyyy", { locale: he })} · {b.session_time.slice(0, 5)}
+                            {format(dt, "EEEE, d MMM yyyy", { locale: dateLocale })} ·{" "}
+                            {b.session_time.slice(0, 5)}
                           </div>
                           <div className="text-xs font-racing uppercase tracking-wider text-muted-foreground">
                             {b.price_ils} ₪
@@ -112,13 +118,15 @@ const Account = () => {
 
             {past.length > 0 && (
               <section>
-                <h2 className="font-display text-xl uppercase mb-4 text-muted-foreground">היסטוריה</h2>
+                <h2 className="font-display text-xl uppercase mb-4 text-muted-foreground">
+                  {t("account.history")}
+                </h2>
                 <div className="space-y-2 opacity-60">
                   {past.map((b) => {
                     const dt = parse(b.session_date, "yyyy-MM-dd", new Date());
                     return (
                       <div key={b.id} className="p-3 bg-card border border-border text-sm">
-                        {format(dt, "d בMMM yyyy", { locale: he })} · {b.session_time.slice(0, 5)}
+                        {format(dt, "d MMM yyyy", { locale: dateLocale })} · {b.session_time.slice(0, 5)}
                       </div>
                     );
                   })}

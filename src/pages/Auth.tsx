@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { Loader2, Flag, Mail, ArrowRight } from "lucide-react";
+import { Loader2, Flag, Mail, ArrowRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,19 +11,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-const signupSchema = z.object({
-  full_name: z.string().trim().min(2, "שם מלא קצר מדי").max(100),
-  phone: z.string().trim().min(9, "טלפון לא תקין").max(20),
-  email: z.string().trim().email("אימייל לא תקין").max(255),
-  password: z.string().min(6, "סיסמה: לפחות 6 תווים").max(72),
-});
-
-const loginSchema = z.object({
-  email: z.string().trim().email("אימייל לא תקין"),
-  password: z.string().min(6, "סיסמה: לפחות 6 תווים"),
-});
-
 const Auth = () => {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.language?.startsWith("he");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [loading, setLoading] = useState(false);
   const [subscribeNewsletter, setSubscribeNewsletter] = useState(true);
@@ -30,6 +21,18 @@ const Auth = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const redirect = params.get("redirect") || "/account";
+
+  const signupSchema = z.object({
+    full_name: z.string().trim().min(2, t("auth.nameShort")).max(100),
+    phone: z.string().trim().min(9, t("auth.phoneInvalid")).max(20),
+    email: z.string().trim().email(t("auth.emailInvalid")).max(255),
+    password: z.string().min(6, t("auth.passwordShort")).max(72),
+  });
+
+  const loginSchema = z.object({
+    email: z.string().trim().email(t("auth.emailInvalid")),
+    password: z.string().min(6, t("auth.passwordShort")),
+  });
 
   useEffect(() => {
     if (user) navigate(redirect, { replace: true });
@@ -57,7 +60,6 @@ const Auth = () => {
         });
         if (error) throw error;
 
-        // Subscribe to newsletter if opted in (non-blocking)
         if (subscribeNewsletter) {
           supabase.functions
             .invoke("newsletter-subscribe", {
@@ -66,7 +68,7 @@ const Auth = () => {
             .catch((err) => console.warn("[newsletter-subscribe]", err));
         }
 
-        toast.success("נרשמת בהצלחה! ברוך הבא 🏁");
+        toast.success(t("auth.signupSuccess"));
       } else {
         const data = loginSchema.parse({
           email: fd.get("email"),
@@ -77,27 +79,24 @@ const Auth = () => {
           password: data.password,
         });
         if (error) throw error;
-        toast.success("התחברת בהצלחה");
+        toast.success(t("auth.loginSuccess"));
       }
     } catch (err: any) {
-      const msg = err?.errors?.[0]?.message || err?.message || "שגיאה";
+      const msg = err?.errors?.[0]?.message || err?.message || t("auth.error");
       toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+
   return (
     <div className="min-h-screen grid place-items-center p-4 bg-stripe">
       <div className="w-full max-w-md">
-        <Button
-          variant="ghostDark"
-          size="sm"
-          onClick={() => navigate(-1)}
-          className="mb-4"
-        >
-          <ArrowRight className="h-4 w-4" />
-          חזרה
+        <Button variant="ghostDark" size="sm" onClick={() => navigate(-1)} className="mb-4">
+          <BackIcon className="h-4 w-4" />
+          {t("common.back")}
         </Button>
         <Link to="/" className="flex items-center justify-center gap-2 mb-6">
           <div className="h-10 w-10 grid place-items-center bg-gradient-red rounded-sm shadow-red">
@@ -115,7 +114,7 @@ const Auth = () => {
                 mode === "login" ? "bg-gradient-red text-primary-foreground" : "text-muted-foreground"
               }`}
             >
-              התחברות
+              {t("auth.login")}
             </button>
             <button
               type="button"
@@ -124,7 +123,7 @@ const Auth = () => {
                 mode === "signup" ? "bg-gradient-red text-primary-foreground" : "text-muted-foreground"
               }`}
             >
-              הרשמה
+              {t("auth.signup")}
             </button>
           </div>
 
@@ -132,21 +131,21 @@ const Auth = () => {
             {mode === "signup" && (
               <>
                 <div>
-                  <Label htmlFor="full_name">שם מלא</Label>
+                  <Label htmlFor="full_name">{t("auth.fullName")}</Label>
                   <Input id="full_name" name="full_name" required maxLength={100} />
                 </div>
                 <div>
-                  <Label htmlFor="phone">טלפון</Label>
+                  <Label htmlFor="phone">{t("auth.phone")}</Label>
                   <Input id="phone" name="phone" type="tel" required maxLength={20} />
                 </div>
               </>
             )}
             <div>
-              <Label htmlFor="email">אימייל</Label>
+              <Label htmlFor="email">{t("auth.email")}</Label>
               <Input id="email" name="email" type="email" required maxLength={255} />
             </div>
             <div>
-              <Label htmlFor="password">סיסמה</Label>
+              <Label htmlFor="password">{t("auth.password")}</Label>
               <Input id="password" name="password" type="password" required minLength={6} maxLength={72} />
             </div>
 
@@ -157,21 +156,19 @@ const Auth = () => {
                   onCheckedChange={(v) => setSubscribeNewsletter(v === true)}
                   className="mt-0.5"
                 />
-                <div className="flex-1 text-right">
+                <div className="flex-1">
                   <div className="flex items-center gap-2 text-sm font-semibold">
                     <Mail className="h-4 w-4 text-primary" />
-                    קבלו עדכונים והנחות בלעדיות
+                    {t("auth.newsletterTitle")}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    הצטרפו למועדון DRS וקבלו ראשונים מבצעים, אירועים ועדכונים. ניתן להסיר בכל עת.
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">{t("auth.newsletterDesc")}</p>
                 </div>
               </label>
             )}
 
             <Button type="submit" variant="racing" size="lg" className="w-full" disabled={loading}>
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {mode === "signup" ? "הירשם" : "התחבר"}
+              {mode === "signup" ? t("auth.submitSignup") : t("auth.submitLogin")}
             </Button>
           </form>
         </div>
