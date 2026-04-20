@@ -107,10 +107,13 @@ export default function BookingsTab({ password }: { password: string }) {
           <CalendarIcon className="h-4 w-4" />
           תאריך משמרת
         </div>
-        <Button variant="ghostDark" size="sm" onClick={fetchBookings} disabled={loading}>
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          רענן
-        </Button>
+        <div className="flex items-center gap-2">
+          <QuickBookingDialog password={password} defaultDate={selectedDate} onCreated={fetchBookings} />
+          <Button variant="ghostDark" size="sm" onClick={fetchBookings} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            רענן
+          </Button>
+        </div>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-2 -mx-2 px-2 snap-x">
