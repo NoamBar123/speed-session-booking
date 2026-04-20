@@ -31,7 +31,7 @@ const Hero = () => {
             </span>
           </div>
 
-          <h1 dir="ltr" className="font-display uppercase leading-[0.85] mb-6 animate-fade-up text-left">
+          <h1 className="font-display uppercase leading-[0.85] mb-6 animate-fade-up text-right">
             <span className="block text-gradient text-7xl md:text-9xl lg:text-[11rem] tracking-tight">
               DRS
             </span>
