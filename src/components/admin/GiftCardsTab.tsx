@@ -186,22 +186,64 @@ export default function GiftCardsTab({ password }: { password: string }) {
               <DialogTitle className="font-display uppercase">כרטיס מתנה חדש</DialogTitle>
             </DialogHeader>
             <form onSubmit={submit} className="space-y-3">
-              <div>
-                <Label>חבילה *</Label>
-                <Select
-                  value={form.package_id}
-                  onValueChange={(v) => setForm({ ...form, package_id: v })}
-                >
-                  <SelectTrigger><SelectValue placeholder="בחר חבילה" /></SelectTrigger>
-                  <SelectContent>
-                    {packs.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.name} — {p.sessions_count} סשנים — {p.price_ils}₪
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <Tabs
+                value={form.mode}
+                onValueChange={(v) => setForm({ ...form, mode: v as "package" | "custom" })}
+              >
+                <TabsList className="w-full grid grid-cols-2">
+                  <TabsTrigger value="package">חבילה קיימת</TabsTrigger>
+                  <TabsTrigger value="custom">כמות מותאמת</TabsTrigger>
+                </TabsList>
+                <TabsContent value="package" className="pt-3">
+                  <Label>חבילה *</Label>
+                  <Select
+                    value={form.package_id}
+                    onValueChange={(v) => setForm({ ...form, package_id: v })}
+                  >
+                    <SelectTrigger><SelectValue placeholder="בחר חבילה" /></SelectTrigger>
+                    <SelectContent>
+                      {packs.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name} — {p.sessions_count} סשנים — {p.price_ils}₪
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </TabsContent>
+                <TabsContent value="custom" className="pt-3 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label>כמות סשנים *</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={form.custom_sessions}
+                        onChange={(e) => setForm({ ...form, custom_sessions: Number(e.target.value) })}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label>מחיר (₪)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={form.custom_price_ils}
+                        onChange={(e) => setForm({ ...form, custom_price_ils: Number(e.target.value) })}
+                        placeholder="0 = מתנה"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label>שם להצגה (אופציונלי)</Label>
+                    <Input
+                      value={form.custom_name}
+                      onChange={(e) => setForm({ ...form, custom_name: e.target.value })}
+                      placeholder={`למשל: "${form.custom_sessions} סשנים מתנה"`}
+                    />
+                  </div>
+                </TabsContent>
+              </Tabs>
               <div>
                 <Label>שם הקונה *</Label>
                 <Input
