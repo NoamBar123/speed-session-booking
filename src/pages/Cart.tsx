@@ -97,6 +97,31 @@ const Cart = () => {
     }
   };
 
+  const applyGiftCard = async () => {
+    const code = giftCardInput.trim();
+    if (!code) return;
+    setApplyingGiftCard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("giftcard-validate", {
+        body: { code },
+      });
+      if (error || !data?.valid) {
+        toast.error(data?.reason || "כרטיס מתנה לא תקין");
+        setGiftCard(null);
+        return;
+      }
+      setGiftCard({
+        id: data.card.id,
+        code: data.card.code,
+        sessions_remaining: data.card.sessions_remaining,
+        package_name: data.card.package_name,
+      });
+      toast.success(`כרטיס מתנה הוחל! ${data.card.sessions_remaining} סשנים זמינים`);
+    } finally {
+      setApplyingGiftCard(false);
+    }
+  };
+
   const startCheckout = async () => {
     if (items.length === 0) return;
 
@@ -134,6 +159,40 @@ const Cart = () => {
       price: i.price,
     }));
 
+    // If gift card covers everything (final amount = 0), call checkout directly to create bookings
+    if (finalTotal === 0) {
+      try {
+        const { data, error } = await supabase.functions.invoke("tranzila-checkout", {
+          body: {
+            checkoutId,
+            contactName,
+            contactPhone,
+            contactEmail,
+            items: payload,
+            userId: user?.id ?? null,
+            couponCode: coupon?.code ?? null,
+            giftCardCode: giftCard?.code ?? null,
+            notes: notes.trim() || null,
+          },
+        });
+        if (error || !data?.free) {
+          toast.error(data?.error || "שגיאה ביצירת ההזמנה");
+          return;
+        }
+        clear();
+        setCoupon(null);
+        setCouponInput("");
+        setGiftCard(null);
+        setGiftCardInput("");
+        setNotes("");
+        toast.success("ההזמנה אושרה! נתראה במסלול 🏁");
+        navigate(user ? "/account" : "/");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     setCheckoutSession({
       checkoutId,
       name: contactName,
@@ -141,6 +200,7 @@ const Cart = () => {
       email: contactEmail,
       amount: finalTotal,
       couponCode: coupon?.code ?? null,
+      giftCardCode: giftCard?.code ?? null,
       notes: notes.trim() || null,
       items: payload,
       userId: user?.id ?? null,
@@ -153,6 +213,8 @@ const Cart = () => {
     clear();
     setCoupon(null);
     setCouponInput("");
+    setGiftCard(null);
+    setGiftCardInput("");
     setNotes("");
     toast.success("התשלום בוצע בהצלחה! נתראה במסלול 🏁");
     navigate(user ? "/account" : "/");
