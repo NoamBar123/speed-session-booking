@@ -248,7 +248,19 @@ export default function BookingsTab({ password }: { password: string }) {
                             </button>
                           </div>
                         ) : (
-                          <div className="text-center text-muted-foreground/40 text-xs">—</div>
+                          <QuickBookingDialog
+                            password={password}
+                            defaultDate={selectedDate}
+                            defaultTime={time}
+                            defaultStation={st}
+                            defaultStationIndex={stationIndex}
+                            onCreated={fetchBookings}
+                            trigger={
+                              <button className="w-full h-full text-center text-muted-foreground/40 hover:text-primary hover:bg-primary/5 text-xs py-2 transition-colors">
+                                +
+                              </button>
+                            }
+                          />
                         )}
                       </td>
                     );
