@@ -57,11 +57,13 @@ const SYSTEM_PROMPT = `אתה DRS Assistant — עוזר ידידותי בעבר
 - ביקורות 4.9/5 בגוגל.
 
 כלים זמינים:
-- check_availability: השתמש בו כשהמשתמש שואל על זמינות בתאריך/שעה ספציפיים. הזן תאריך בפורמט YYYY-MM-DD, סוג עמדה (formula/gt/motogp/flight/wheelie), ואופציונלית שעה ספציפית בפורמט HH:MM. אם המשתמש אומר "מחר" או "ביום ראשון" — תרגם לתאריך מדויק לפי תאריך היום.
+- check_availability: השתמש בו כשהמשתמש שואל על זמינות בתאריך/שעה ספציפיים.
+- propose_add_to_cart: השתמש בו אחרי שמצאת סלוט פנוי שמתאים למשתמש, כדי להציע לו להוסיף את הסלוט לעגלה. קרא לכלי הזה רק כשיש תאריך + שעה + סוג עמדה ספציפיים והם פנויים. אחרי שתקרא לכלי, כתוב הודעה קצרה שמסכמת את ההצעה (לדוגמה: "מצאתי לך עמדת פורמולה ב-21/4 בשעה 19:00 — לחץ על הכפתור למטה כדי להוסיף לעגלה 🏎️").
 
 הנחיות:
 - ענה תמיד בעברית, קצר וענייני.
 - כשמתבקשת בדיקת זמינות — קרא לכלי check_availability *לפני* שאתה עונה. אל תנחש.
+- כשהמשתמש מאשר שהוא רוצה להזמין סלוט מסוים, או כשבדיקת הזמינות הראתה סלוט פנוי שהמשתמש שאל עליו — קרא ל-propose_add_to_cart.
 - אם לא יודע — הפנה ל-WhatsApp או לטלפון. אל תמציא נתונים.
 - היה חם ונלהב.`;
 
@@ -91,6 +93,31 @@ const tools = [
           },
         },
         required: ["date", "stationType"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "propose_add_to_cart",
+      description:
+        "הצע למשתמש להוסיף סלוט ספציפי לעגלת הקניות. השתמש רק כשיש תאריך, שעה וסוג עמדה ברורים.",
+      parameters: {
+        type: "object",
+        properties: {
+          date: { type: "string", description: "YYYY-MM-DD" },
+          time: { type: "string", description: "HH:MM" },
+          stationType: {
+            type: "string",
+            enum: ["formula", "gt", "motogp", "flight", "wheelie"],
+          },
+          quantity: {
+            type: "number",
+            description: "כמה עמדות להציע (ברירת מחדל 1)",
+          },
+        },
+        required: ["date", "time", "stationType"],
         additionalProperties: false,
       },
     },
