@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { z } from "zod";
-import { Loader2, Flag } from "lucide-react";
+import { Loader2, Flag, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ const loginSchema = z.object({
 const Auth = () => {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [loading, setLoading] = useState(false);
+  const [subscribeNewsletter, setSubscribeNewsletter] = useState(true);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -54,6 +56,16 @@ const Auth = () => {
           },
         });
         if (error) throw error;
+
+        // Subscribe to newsletter if opted in (non-blocking)
+        if (subscribeNewsletter) {
+          supabase.functions
+            .invoke("newsletter-subscribe", {
+              body: { email: data.email, full_name: data.full_name, source: "signup" },
+            })
+            .catch((err) => console.warn("[newsletter-subscribe]", err));
+        }
+
         toast.success("נרשמת בהצלחה! ברוך הבא 🏁");
       } else {
         const data = loginSchema.parse({
@@ -128,6 +140,25 @@ const Auth = () => {
               <Label htmlFor="password">סיסמה</Label>
               <Input id="password" name="password" type="password" required minLength={6} maxLength={72} />
             </div>
+
+            {mode === "signup" && (
+              <label className="flex items-start gap-3 cursor-pointer p-3 bg-secondary/50 border border-border rounded-sm hover:bg-secondary transition-colors">
+                <Checkbox
+                  checked={subscribeNewsletter}
+                  onCheckedChange={(v) => setSubscribeNewsletter(v === true)}
+                  className="mt-0.5"
+                />
+                <div className="flex-1 text-right">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <Mail className="h-4 w-4 text-primary" />
+                    קבלו עדכונים והנחות בלעדיות
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    הצטרפו למועדון DRS וקבלו ראשונים מבצעים, אירועים ועדכונים. ניתן להסיר בכל עת.
+                  </p>
+                </div>
+              </label>
+            )}
 
             <Button type="submit" variant="racing" size="lg" className="w-full" disabled={loading}>
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
