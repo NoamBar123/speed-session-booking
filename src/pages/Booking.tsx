@@ -12,7 +12,12 @@ import { Link } from "react-router-dom";
 const DEFAULT_SESSION_PRICE = 1;
 const STATION_TYPES: StationType[] = ["formula", "gt", "motogp", "flight", "wheelie"];
 
+// Open days: Tue (2), Wed (3), Thu (4), Sat (6)
+const OPEN_DAYS = new Set([2, 3, 4, 6]);
+const isOpenDay = (date: Date) => OPEN_DAYS.has(date.getDay());
+
 const slotsForDate = (date: Date, stationType: StationType): string[] => {
+  if (!isOpenDay(date)) return [];
   const day = date.getDay();
   const startHour = day === 6 ? 12 : 17;
   const endHour = 22;
