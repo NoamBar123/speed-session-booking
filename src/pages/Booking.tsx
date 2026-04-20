@@ -40,10 +40,19 @@ const Booking = () => {
   const [loading, setLoading] = useState(false);
   const [sessionPrice, setSessionPrice] = useState<number>(DEFAULT_SESSION_PRICE);
 
-  const days = useMemo(
-    () => Array.from({ length: 14 }, (_, i) => addDays(startOfDay(new Date()), i)),
-    []
-  );
+  // Show next ~30 days, but only open days (Tue/Wed/Thu/Sat)
+  const days = useMemo(() => {
+    const today = startOfDay(new Date());
+    return Array.from({ length: 30 }, (_, i) => addDays(today, i)).filter(isOpenDay);
+  }, []);
+
+  // Ensure the initially-selected date is an open day
+  useEffect(() => {
+    if (!isOpenDay(selectedDate) && days.length > 0) {
+      setSelectedDate(days[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const dateKey = format(selectedDate, "yyyy-MM-dd");
   const slots = slotsForDate(selectedDate, stationType);
