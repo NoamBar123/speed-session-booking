@@ -88,6 +88,8 @@ Deno.serve(async (req) => {
 
     (blocks ?? []).forEach((b: any) => {
       const day = new Date(date + "T00:00:00").getDay();
+      // Only Tue(2), Wed(3), Thu(4), Sat(6) are open
+      if (![2, 3, 4, 6].includes(day)) return;
       const startHour = day === 6 ? 12 : 17;
       const endHour = 22;
       const slots: string[] = [];
