@@ -519,6 +519,7 @@ const Cart = () => {
           items={checkoutSession.items}
           userId={checkoutSession.userId}
           couponCode={checkoutSession.couponCode}
+          giftCardCode={checkoutSession.giftCardCode}
           notes={checkoutSession.notes}
           onPaid={handlePaid}
           onCancel={handleCancelCheckout}
