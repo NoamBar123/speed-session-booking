@@ -19,6 +19,7 @@ interface Props {
   items: CheckoutItem[];
   userId: string | null;
   couponCode?: string | null;
+  giftCardCode?: string | null;
   notes?: string | null;
   onPaid: () => void;
   onCancel: () => void;
