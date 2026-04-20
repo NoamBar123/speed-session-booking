@@ -27,6 +27,13 @@ interface AppliedCoupon {
   discount_percent: number;
 }
 
+interface AppliedGiftCard {
+  id: string;
+  code: string;
+  sessions_remaining: number;
+  package_name: string | null;
+}
+
 const Cart = () => {
   const { items, remove, clear, total } = useCart();
   const { user } = useAuth();
@@ -36,6 +43,9 @@ const Cart = () => {
   const [couponInput, setCouponInput] = useState("");
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [giftCardInput, setGiftCardInput] = useState("");
+  const [applyingGiftCard, setApplyingGiftCard] = useState(false);
+  const [giftCard, setGiftCard] = useState<AppliedGiftCard | null>(null);
   const [notes, setNotes] = useState("");
   const [checkoutSession, setCheckoutSession] = useState<{
     checkoutId: string;
@@ -44,13 +54,28 @@ const Cart = () => {
     email?: string;
     amount: number;
     couponCode: string | null;
+    giftCardCode: string | null;
     notes: string | null;
     items: Array<{ date: string; time: string; stationType: string; price: number }>;
     userId: string | null;
   } | null>(null);
 
   const discount = coupon ? Math.floor((total * coupon.discount_percent) / 100) : 0;
-  const finalTotal = Math.max(1, total - discount);
+  const afterCoupon = Math.max(0, total - discount);
+
+  // Gift card covers up to N sessions (most expensive first) of the post-coupon prices
+  const giftCardSessionsUsed = giftCard
+    ? Math.min(giftCard.sessions_remaining, items.length)
+    : 0;
+  const giftCardDiscount = (() => {
+    if (!giftCard || items.length === 0) return 0;
+    const couponMult = total > 0 ? afterCoupon / total : 1;
+    const prices = items.map((i) => i.price).sort((a, b) => b - a);
+    return prices
+      .slice(0, giftCardSessionsUsed)
+      .reduce((s, p) => s + Math.round(p * couponMult), 0);
+  })();
+  const finalTotal = Math.max(0, afterCoupon - giftCardDiscount);
 
   const applyCoupon = async () => {
     const code = couponInput.trim();
