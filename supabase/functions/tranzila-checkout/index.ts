@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
       items,
       userId,
       couponCode,
+      notes,
     } = await req.json();
 
     if (!checkoutId || !Array.isArray(items) || items.length === 0) {
@@ -199,6 +200,11 @@ Deno.serve(async (req) => {
 
     const finalAmount = Math.max(1, baseTotal - discountAmount);
 
+    // Sanitize notes (max 500 chars, plain text)
+    const cleanNotes = typeof notes === "string"
+      ? notes.trim().slice(0, 500) || null
+      : null;
+
     // Persist pending checkout
     const { error: insertErr } = await supabase.from("pending_checkouts").insert({
       checkout_id: checkoutId,
@@ -210,6 +216,7 @@ Deno.serve(async (req) => {
       items: itemsWithIndex,
       coupon_id: couponId,
       discount_amount_ils: discountAmount,
+      notes: cleanNotes,
     });
     if (insertErr) {
       console.error("[tranzila-checkout] failed to insert pending checkout:", insertErr);

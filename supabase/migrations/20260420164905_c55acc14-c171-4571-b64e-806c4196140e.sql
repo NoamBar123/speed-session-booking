@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Public can update for unsubscribe" ON public.newsletter_subscribers;
