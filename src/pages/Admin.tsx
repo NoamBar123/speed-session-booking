@@ -14,6 +14,7 @@ import CustomersTab from "@/components/admin/CustomersTab";
 import StatsTab from "@/components/admin/StatsTab";
 import SettingsTab from "@/components/admin/SettingsTab";
 import NewsletterTab from "@/components/admin/NewsletterTab";
+import GiftCardsTab from "@/components/admin/GiftCardsTab";
 
 const PASSWORD_KEY = "drs_admin_pwd";
 
