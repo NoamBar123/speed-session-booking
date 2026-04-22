@@ -176,13 +176,14 @@ async function checkAvailability(
 
   // Build slot list for the day
   const dayObj = new Date(date + "T00:00:00");
-  const dayOfWeek = dayObj.getDay(); // 0=Sun, 5=Fri, 6=Sat
-  if (dayOfWeek === 5) {
-    return `${date} זה יום שישי — המקום סגור.`;
+  const dayOfWeek = dayObj.getDay(); // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+  const isOpenDay = [2, 3, 4, 6].includes(dayOfWeek);
+  if (!isOpenDay) {
+    return `${date} המקום סגור. שעות הפעילות הן שלישי-חמישי 17:00-22:00 ובשבת 12:00-22:00.`;
   }
   const startHour = dayOfWeek === 6 ? 12 : 17;
   const endHour = 22;
-  const stepMinutes = stationType === "wheelie" ? 15 : 30;
+  const stepMinutes = stationType === "wheelie" ? 15 : stationType === "flight" ? 60 : 30;
 
   const counts: Record<string, number> = {};
   const bump = (t: string, st: string) => {
