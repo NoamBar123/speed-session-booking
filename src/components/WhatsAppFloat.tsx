@@ -37,6 +37,15 @@ const WhatsAppFloat = () => {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("chat.whatsappPromptStay")}</AlertDialogCancel>
+          <AlertDialogAction
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              window.dispatchEvent(new Event("drs-open-chat"));
+            }}
+          >
+            {t("chat.whatsappPromptOpenChat")}
+          </AlertDialogAction>
           <AlertDialogAction asChild>
             <a href="https://wa.me/972548938266" target="_blank" rel="noopener noreferrer">
               {t("chat.whatsappPromptContinue")}

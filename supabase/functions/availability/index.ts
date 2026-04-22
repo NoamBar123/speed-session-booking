@@ -88,22 +88,24 @@ Deno.serve(async (req) => {
 
     (blocks ?? []).forEach((b: any) => {
       const day = new Date(date + "T00:00:00").getDay();
-      // Only Tue(2), Wed(3), Thu(4), Sat(6) are open
       if (![2, 3, 4, 6].includes(day)) return;
       const startHour = day === 6 ? 12 : 17;
       const endHour = 22;
-      const slots: string[] = [];
-      for (let h = startHour; h < endHour; h++) {
-        slots.push(`${String(h).padStart(2, "0")}:00`);
-        slots.push(`${String(h).padStart(2, "0")}:30`);
-      }
       const stationTypes = b.station_type ? [b.station_type] : ALL_STATION_TYPES;
-      slots.forEach((time) => {
-        const t = time + ":00";
-        if (b.start_time && t < b.start_time) return;
-        if (b.end_time && t >= b.end_time) return;
-        stationTypes.forEach((st) => {
-          // If specific station_index, only block 1; otherwise block full capacity
+
+      stationTypes.forEach((st) => {
+        const stepMinutes = st === "wheelie" ? 15 : 30;
+        const slots: string[] = [];
+        for (let h = startHour; h < endHour; h++) {
+          for (let m = 0; m < 60; m += stepMinutes) {
+            slots.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+          }
+        }
+
+        slots.forEach((time) => {
+          const t = time + ":00";
+          if (b.start_time && t < b.start_time) return;
+          if (b.end_time && t >= b.end_time) return;
           const cnt = b.station_index ? 1 : STATION_CAPACITY[st] ?? 1;
           for (let i = 0; i < cnt; i++) bump(date, time, st);
         });
