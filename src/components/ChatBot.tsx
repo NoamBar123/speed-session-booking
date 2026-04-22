@@ -4,6 +4,16 @@ import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check, Phone 
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/use-toast";
 import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
 import { useStationLabel } from "@/lib/stationLabel";
@@ -45,6 +55,7 @@ const ChatBot = () => {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
+  const [whatsAppPromptOpen, setWhatsAppPromptOpen] = useState(false);
   const [sessionPrice, setSessionPrice] = useState<number>(100);
   const { addOne } = useCart();
   const sessionIdRef = useRef<string>("");
@@ -312,12 +323,34 @@ const ChatBot = () => {
 
                 {m.role === "assistant" && m.showContactActions && (
                   <div className="max-w-[85%] w-full flex flex-wrap gap-2">
-                    <Button asChild size="sm" variant="racing" className="flex-1 min-w-[140px]">
-                      <a href="https://wa.me/972548938266" target="_blank" rel="noreferrer">
+                    <AlertDialog open={whatsAppPromptOpen} onOpenChange={setWhatsAppPromptOpen}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="racing"
+                        className="flex-1 min-w-[140px]"
+                        onClick={() => setWhatsAppPromptOpen(true)}
+                      >
                         <MessageCircle className="h-4 w-4" />
                         {t("chat.contactWhatsApp")}
-                      </a>
-                    </Button>
+                      </Button>
+                      <AlertDialogContent dir={isRtl ? "rtl" : "ltr"}>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>{t("chat.whatsappPromptTitle")}</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {t("chat.whatsappPromptDesc")}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>{t("chat.whatsappPromptStay")}</AlertDialogCancel>
+                          <AlertDialogAction asChild>
+                            <a href="https://wa.me/972548938266" target="_blank" rel="noreferrer">
+                              {t("chat.whatsappPromptContinue")}
+                            </a>
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                     <Button asChild size="sm" variant="racing-outline" className="flex-1 min-w-[140px]">
                       <a href="tel:0548938266">
                         <Phone className="h-4 w-4" />
