@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { messages, conversationId, sessionId } = await req.json();
+    const { messages, conversationId, sessionId, language } = await req.json();
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return new Response(JSON.stringify({ error: "messages required" }), {
@@ -311,6 +311,20 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+
+    const { data: siteSetting } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "session_price_ils")
+      .maybeSingle();
+
+    const rawPrice = siteSetting?.value;
+    const parsedSessionPrice =
+      typeof rawPrice === "number" ? rawPrice : Number(rawPrice);
+    const sessionPrice = Number.isFinite(parsedSessionPrice) && parsedSessionPrice > 0
+      ? parsedSessionPrice
+      : 100;
+    const resolvedLanguage: "he" | "en" = language === "en" ? "en" : "he";
 
     // Resolve / create conversation
     let convId = conversationId as string | undefined;
@@ -347,7 +361,7 @@ Deno.serve(async (req) => {
 
     // Tool-calling loop (max 3 rounds to be safe)
     const workingMessages: any[] = [
-      { role: "system", content: SYSTEM_PROMPT },
+      { role: "system", content: buildSystemPrompt(resolvedLanguage, sessionPrice) },
       ...messages,
     ];
 
