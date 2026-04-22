@@ -4,6 +4,16 @@ import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check, Phone 
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/use-toast";
 import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
 import { useStationLabel } from "@/lib/stationLabel";
@@ -45,6 +55,7 @@ const ChatBot = () => {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
+  const [whatsAppPromptOpen, setWhatsAppPromptOpen] = useState(false);
   const [sessionPrice, setSessionPrice] = useState<number>(100);
   const { addOne } = useCart();
   const sessionIdRef = useRef<string>("");
