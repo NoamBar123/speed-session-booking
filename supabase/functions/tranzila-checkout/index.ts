@@ -19,6 +19,14 @@ const STATION_CAPACITY: Record<string, number> = {
   formula: 3,
   gt: 3,
   motogp: 2,
+  flight: 2,
+  wheelie: 1,
+};
+
+const getRelatedStationTypes = (stationType: string) => {
+  if (stationType === "flight") return ["flight", "gt"];
+  if (stationType === "gt") return ["gt", "flight"];
+  return [stationType];
 };
 
 Deno.serve(async (req) => {
@@ -123,9 +131,15 @@ Deno.serve(async (req) => {
       .in("payment_status", ["paid"]);
 
     const existingCounts = new Map<string, number>();
+    const bumpExisting = (date: string, time: string, stationType: string) => {
+      getRelatedStationTypes(stationType).forEach((relatedType) => {
+        const key = `${date}|${time}|${relatedType}`;
+        existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
+      });
+    };
+
     (existingBookings ?? []).forEach((b: any) => {
-      const key = `${b.session_date}|${(b.session_time as string).slice(0, 5)}|${b.station_type}`;
-      existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
+      bumpExisting(b.session_date, (b.session_time as string).slice(0, 5), b.station_type);
     });
 
     const { data: activeCheckouts } = await supabase
@@ -137,8 +151,7 @@ Deno.serve(async (req) => {
     (activeCheckouts ?? []).forEach((c: any) => {
       const arr = (c.items as CheckoutItem[]) ?? [];
       arr.forEach((it) => {
-        const key = `${it.date}|${it.time}|${it.stationType}`;
-        existingCounts.set(key, (existingCounts.get(key) ?? 0) + 1);
+        bumpExisting(it.date, it.time, it.stationType);
       });
     });
 
