@@ -49,7 +49,7 @@ Verified business facts:
 - Phone: 054-893-8266.
 - WhatsApp: https://wa.me/972548938266.
 - Social: Instagram @drs_israel and the DRS Facebook page.
-- Opening hours: Sunday-Thursday 17:00-22:00, Saturday 12:00-22:00, closed Friday.
+- Opening hours: Tuesday-Thursday 17:00-22:00, Saturday 12:00-22:00, closed Sunday, Monday, and Friday.
 - Google review rating shown on the site: 4.9/5.
 - Online booking is available directly on the website without registration.
 - Events on the site include corporate events, birthdays, courses/workshops, and group celebrations.
@@ -57,12 +57,13 @@ Verified business facts:
 Simulator stations:
 1. Formula (formula) — 3 stations, Formula 1 experience on Assetto Corsa with Direct Drive steering, ${sessionPrice} ILS for 30 minutes.
 2. GT (gt) — 3 stations, sports/touring driving on Assetto Corsa, ${sessionPrice} ILS for 30 minutes.
-3. MotoGP (motogp) — 2 stations, Mototrainer on a real motorcycle with deep lean angle simulation, special pricing.
-4. Flight (flight) — 2 stations, DCS World fighter flight simulation, special pricing.
+3. MotoGP (motogp) — 2 stations, Mototrainer on a real motorcycle with deep lean angle simulation, ${sessionPrice} ILS for 30 minutes.
+4. Flight (flight) — 2 stations, DCS World fighter flight simulation, 250 ILS for 60 minutes only.
 5. Wheelie (wheelie) — 1 station, electric Sur-Ron wheelie simulator, 80 ILS for 15 minutes.
 
 Operational rules:
 - Flight and GT share capacity logic in booking, so flight reservations also affect GT availability and vice versa.
+- Flight can only be booked in 60-minute slots. Do not offer 30-minute flight bookings.
 - For availability questions about a specific date and/or time, call check_availability before answering.
 - Only call propose_add_to_cart when you have a specific available date, time, and station type.
 
@@ -84,7 +85,7 @@ Response rules:
 - טלפון: 054-893-8266.
 - WhatsApp: https://wa.me/972548938266.
 - רשתות חברתיות: Instagram @drs_israel ועמוד הפייסבוק של DRS.
-- שעות פעילות: ראשון-חמישי 17:00-22:00, שבת 12:00-22:00, סגור בשישי.
+- שעות פעילות: שלישי-חמישי 17:00-22:00, שבת 12:00-22:00, סגור בראשון, שני ושישי.
 - דירוג שמופיע באתר: 4.9/5 בגוגל.
 - אפשר להזמין אונליין דרך האתר בלי הרשמה.
 - סוגי אירועים שמופיעים באתר: אירועי חברה, ימי הולדת, קורסים/סדנאות, ומפגשים קבוצתיים.
@@ -92,12 +93,13 @@ Response rules:
 עמדות הסימולטור:
 1. פורמולה (formula) — 3 עמדות, חוויית פורמולה 1 על Assetto Corsa עם הגה Direct Drive, ${sessionPrice}₪ ל-30 דקות.
 2. GT (gt) — 3 עמדות, נהיגת ספורט/טורינג על Assetto Corsa, ${sessionPrice}₪ ל-30 דקות.
-3. MotoGP (motogp) — 2 עמדות, Mototrainer על אופנוע אמיתי עם זווית השכבה עמוקה, מחיר מיוחד.
-4. טיסה (flight) — 2 עמדות, סימולטור טיסה על DCS World למטוסי קרב, מחיר מיוחד.
+3. MotoGP (motogp) — 2 עמדות, Mototrainer על אופנוע אמיתי עם זווית השכבה עמוקה, ${sessionPrice}₪ ל-30 דקות.
+4. טיסה (flight) — 2 עמדות, סימולטור טיסה על DCS World למטוסי קרב, 250₪ לשעה בלבד.
 5. Wheelie (wheelie) — עמדה אחת, סימולטור ווילי על סורון חשמלי, 80₪ ל-15 דקות.
 
 כללי תפעול:
 - טיסה ו-GT חולקות זמינות, לכן הזמנת טיסה משפיעה גם על זמינות GT ולהפך.
+- טיסה מזמינים רק בשעה מלאה של 60 דקות. אסור להציע טיסה לחצי שעה.
 - אם שואלים על זמינות בתאריך או שעה מסוימים — חייבים לקרוא ל-check_availability לפני שעונים.
 - קוראים ל-propose_add_to_cart רק כשיש תאריך, שעה וסוג עמדה ספציפיים והם אושרו כפנויים.
 
