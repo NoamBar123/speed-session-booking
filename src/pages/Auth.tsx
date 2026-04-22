@@ -16,6 +16,7 @@ const Auth = () => {
   const isRtl = i18n.language?.startsWith("he");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [subscribeNewsletter, setSubscribeNewsletter] = useState(true);
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -74,6 +75,12 @@ const Auth = () => {
           email: fd.get("email"),
           password: fd.get("password"),
         });
+        localStorage.setItem("drs-remember-me", rememberMe ? "true" : "false");
+        if (rememberMe) {
+          sessionStorage.removeItem("drs-session-active");
+        } else {
+          sessionStorage.setItem("drs-session-active", "true");
+        }
         const { error } = await supabase.auth.signInWithPassword({
           email: data.email,
           password: data.password,
@@ -148,6 +155,13 @@ const Auth = () => {
               <Label htmlFor="password">{t("auth.password")}</Label>
               <Input id="password" name="password" type="password" required minLength={6} maxLength={72} />
             </div>
+
+            {mode === "login" && (
+              <label className="flex items-center gap-3 cursor-pointer text-sm text-foreground/90">
+                <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
+                <span>{t("auth.rememberMe")}</span>
+              </label>
+            )}
 
             {mode === "signup" && (
               <label className="flex items-start gap-3 cursor-pointer p-3 bg-secondary/50 border border-border rounded-sm hover:bg-secondary transition-colors">

@@ -262,6 +262,7 @@ export const he = {
     password: "סיסמה",
     submitLogin: "התחבר",
     submitSignup: "הירשם",
+    rememberMe: "זכור אותי",
     newsletterTitle: "קבלו עדכונים והנחות בלעדיות",
     newsletterDesc: "הצטרפו למועדון DRS וקבלו ראשונים מבצעים, אירועים ועדכונים. ניתן להסיר בכל עת.",
     signupSuccess: "נרשמת בהצלחה! ברוך הבא 🏁",
