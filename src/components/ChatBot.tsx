@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check } from "lucide-react";
+import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check, Phone } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ type Msg = {
   content: string;
   suggestion?: CartSuggestion | null;
   added?: boolean;
+  showContactActions?: boolean;
 };
 
 const SESSION_KEY = "drs_chat_session";
@@ -132,7 +133,8 @@ const ChatBot = () => {
       const data = await resp.json();
       const content = (data?.content as string) || (isRtl ? "מצטער, לא הצלחתי לענות." : "Sorry, I couldn't respond.");
       const suggestion = (data?.suggestion as CartSuggestion | null) ?? null;
-      setMessages((prev) => [...prev, { role: "assistant", content, suggestion }]);
+      const showContactActions = Boolean(data?.showContactActions);
+      setMessages((prev) => [...prev, { role: "assistant", content, suggestion, showContactActions }]);
     } catch (e) {
       console.error(e);
       toast({ title: t("chat.error"), description: t("chat.connection"), variant: "destructive" });
@@ -305,6 +307,23 @@ const ChatBot = () => {
                         {t("chat.addToCart")}
                       </Button>
                     )}
+                  </div>
+                )}
+
+                {m.role === "assistant" && m.showContactActions && (
+                  <div className="max-w-[85%] w-full flex flex-wrap gap-2">
+                    <Button asChild size="sm" variant="racing" className="flex-1 min-w-[140px]">
+                      <a href="https://wa.me/972548938266" target="_blank" rel="noreferrer">
+                        <MessageCircle className="h-4 w-4" />
+                        {t("chat.contactWhatsApp")}
+                      </a>
+                    </Button>
+                    <Button asChild size="sm" variant="racing-outline" className="flex-1 min-w-[140px]">
+                      <a href="tel:0548938266">
+                        <Phone className="h-4 w-4" />
+                        {t("chat.contactCall")}
+                      </a>
+                    </Button>
                   </div>
                 )}
               </div>
