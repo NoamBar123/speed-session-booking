@@ -56,7 +56,9 @@ const ChatBot = () => {
   const isRtl = i18n.language?.startsWith("he");
   const isBookingFlow = location.pathname.startsWith("/book") || location.pathname.startsWith("/cart");
   const buttonOffsetClass = isMobile && isBookingFlow ? "bottom-[8.5rem]" : "bottom-24 md:bottom-6";
-  const panelOffsetClass = isMobile && isBookingFlow ? "bottom-[12.5rem] max-h-[calc(100vh-15rem)]" : "bottom-44 max-h-[calc(100vh-12rem)] md:bottom-24";
+  const panelOffsetClass = isMobile
+    ? "top-20 bottom-24 h-auto max-h-none"
+    : "bottom-44 max-h-[calc(100vh-12rem)] md:bottom-24";
   const stLabel = useStationLabel();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -118,6 +120,10 @@ const ChatBot = () => {
     window.addEventListener("drs-open-chat", handleOpenChat);
     return () => window.removeEventListener("drs-open-chat", handleOpenChat);
   }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("drs-chat-visibility", { detail: { open } }));
+  }, [open]);
 
   const sendText = async (text: string) => {
     if (!text || loading) return;
@@ -216,7 +222,7 @@ const ChatBot = () => {
       {open && (
         <div
           dir={isRtl ? "rtl" : "ltr"}
-          className={`fixed z-50 left-4 right-4 md:left-6 md:right-auto md:w-[380px] h-[min(32rem,calc(100vh-8rem))] flex flex-col bg-card border border-border shadow-2xl animate-fade-up overflow-hidden ${panelOffsetClass}`}
+          className={`fixed z-50 left-4 right-4 md:left-6 md:right-auto md:w-[380px] flex flex-col bg-card border border-border shadow-2xl animate-fade-up overflow-hidden ${panelOffsetClass}`}
         >
           <div className="px-4 py-3 bg-gradient-red flex items-center justify-between">
             <div>
