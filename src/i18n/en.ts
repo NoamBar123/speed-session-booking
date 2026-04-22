@@ -179,7 +179,7 @@ export const en: Translation = {
     badge: "// Book a Session",
     title1: "Choose",
     title2: "station, date & time",
-    subtitle: "30-minute sessions · 15-min Wheelie sessions · 11 stations on site.",
+    subtitle: "11 stations on site.",
     note: "✓ Book multiple stations for the same time · Secure payment",
     stationType: "Station type",
     date: "Date",
