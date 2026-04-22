@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import { MessageCircle, X, Send, Loader2, RotateCcw, ShoppingCart, Check, Phone } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/use-toast";
 import { useCart, STATION_META, StationType } from "@/contexts/CartContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useStationLabel } from "@/lib/stationLabel";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -49,7 +51,12 @@ const getOrCreateSessionId = () => {
 
 const ChatBot = () => {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
+  const isMobile = useIsMobile();
   const isRtl = i18n.language?.startsWith("he");
+  const isBookingFlow = location.pathname.startsWith("/book") || location.pathname.startsWith("/cart");
+  const buttonOffsetClass = isMobile && isBookingFlow ? "bottom-[8.5rem]" : "bottom-24 md:bottom-6";
+  const panelOffsetClass = isMobile && isBookingFlow ? "bottom-[12.5rem] max-h-[calc(100vh-15rem)]" : "bottom-44 max-h-[calc(100vh-12rem)] md:bottom-24";
   const stLabel = useStationLabel();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -199,7 +206,7 @@ const ChatBot = () => {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? t("chat.close") : t("chat.open")}
-        className={`fixed bottom-24 left-4 md:bottom-6 md:left-6 z-50 h-14 w-14 rounded-full bg-gradient-red text-primary-foreground shadow-[0_8px_32px_-4px_hsl(var(--primary)/0.6)] flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${
+        className={`fixed left-4 md:left-6 z-50 h-14 w-14 rounded-full bg-gradient-red text-primary-foreground shadow-[0_8px_32px_-4px_hsl(var(--primary)/0.6)] flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${buttonOffsetClass} ${
           open ? "rotate-90" : ""
         }`}
       >
@@ -209,7 +216,7 @@ const ChatBot = () => {
       {open && (
         <div
           dir={isRtl ? "rtl" : "ltr"}
-          className="fixed z-50 bottom-44 left-4 right-4 md:bottom-24 md:left-6 md:right-auto md:w-[380px] h-[480px] max-h-[calc(100vh-12rem)] flex flex-col bg-card border border-border shadow-2xl animate-fade-up overflow-hidden"
+          className={`fixed z-50 left-4 right-4 md:left-6 md:right-auto md:w-[380px] h-[min(32rem,calc(100vh-8rem))] flex flex-col bg-card border border-border shadow-2xl animate-fade-up overflow-hidden ${panelOffsetClass}`}
         >
           <div className="px-4 py-3 bg-gradient-red flex items-center justify-between">
             <div>
