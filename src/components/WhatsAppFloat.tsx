@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import {
@@ -15,11 +16,26 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const WhatsAppFloat = () => {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const location = useLocation();
   const isMobile = useIsMobile();
   const isRtl = i18n.language?.startsWith("he");
   const isBookingFlow = location.pathname.startsWith("/book") || location.pathname.startsWith("/cart");
   const buttonOffsetClass = isMobile && isBookingFlow ? "bottom-[8.5rem]" : "bottom-24 md:bottom-6";
+
+  useEffect(() => {
+    const handleVisibility = (event: Event) => {
+      const detail = (event as CustomEvent<{ open?: boolean }>).detail;
+      setChatOpen(Boolean(detail?.open));
+    };
+
+    window.addEventListener("drs-chat-visibility", handleVisibility as EventListener);
+    return () => window.removeEventListener("drs-chat-visibility", handleVisibility as EventListener);
+  }, []);
+
+  if (chatOpen) {
+    return null;
+  }
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
