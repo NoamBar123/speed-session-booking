@@ -180,7 +180,10 @@ const Cart = () => {
           },
         });
         if (error || !data?.free) {
-          toast.error(data?.error || t("cart.orderError"));
+          const message = data?.error === "slot_blocked" || data?.error === "slot_unavailable"
+            ? t("cart.slotTaken")
+            : data?.error || t("cart.orderError");
+          toast.error(message);
           return;
         }
         clear();

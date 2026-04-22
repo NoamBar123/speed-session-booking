@@ -176,7 +176,6 @@ export const he = {
     contactCall: "התקשרו עכשיו",
     whatsappPromptTitle: "רוצים לנסות קודם בצ'אט?",
     whatsappPromptDesc: "ברוב המקרים אפשר לקבל כאן תשובה מהירה על מחירים, שעות, זמינות ואירועים לפני שעוברים ל-WhatsApp.",
-    whatsappPromptStay: "להישאר בצ'אט",
     whatsappPromptContinue: "להמשיך ל-WhatsApp",
     whatsappPromptOpenChat: "פתח את הצ'אט",
   },

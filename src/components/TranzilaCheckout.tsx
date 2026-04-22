@@ -68,7 +68,7 @@ const SecureCheckout = ({
       if (cancelled) return;
       if (error || !data?.iframeUrl) {
         const msg = (data?.error || error?.message || "").toString();
-        if (msg.includes("slot_unavailable")) {
+        if (msg.includes("slot_unavailable") || msg.includes("slot_blocked")) {
           onUnavailable?.();
           return;
         }
