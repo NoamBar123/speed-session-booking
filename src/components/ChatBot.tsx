@@ -323,12 +323,34 @@ const ChatBot = () => {
 
                 {m.role === "assistant" && m.showContactActions && (
                   <div className="max-w-[85%] w-full flex flex-wrap gap-2">
-                    <Button asChild size="sm" variant="racing" className="flex-1 min-w-[140px]">
-                      <a href="https://wa.me/972548938266" target="_blank" rel="noreferrer">
+                    <AlertDialog open={whatsAppPromptOpen} onOpenChange={setWhatsAppPromptOpen}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="racing"
+                        className="flex-1 min-w-[140px]"
+                        onClick={() => setWhatsAppPromptOpen(true)}
+                      >
                         <MessageCircle className="h-4 w-4" />
                         {t("chat.contactWhatsApp")}
-                      </a>
-                    </Button>
+                      </Button>
+                      <AlertDialogContent dir={isRtl ? "rtl" : "ltr"}>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>{t("chat.whatsappPromptTitle")}</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {t("chat.whatsappPromptDesc")}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>{t("chat.whatsappPromptStay")}</AlertDialogCancel>
+                          <AlertDialogAction asChild>
+                            <a href="https://wa.me/972548938266" target="_blank" rel="noreferrer">
+                              {t("chat.whatsappPromptContinue")}
+                            </a>
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                     <Button asChild size="sm" variant="racing-outline" className="flex-1 min-w-[140px]">
                       <a href="tel:0548938266">
                         <Phone className="h-4 w-4" />
