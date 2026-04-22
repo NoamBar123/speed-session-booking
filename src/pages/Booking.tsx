@@ -180,7 +180,7 @@ const Booking = () => {
                   </div>
                   {isSat && (
                     <div className="text-[9px] mt-1 font-racing uppercase tracking-wider text-accent">
-                      {t("booking.fullDay")}
+                      12:00-22:00
                     </div>
                   )}
                 </button>
