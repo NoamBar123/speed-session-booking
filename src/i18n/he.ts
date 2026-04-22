@@ -172,6 +172,8 @@ export const he = {
     sendFailed: "לא הצלחתי לשלוח הודעה",
     connection: "בעיית חיבור — נסה שוב",
     addedToast: "נוסף לעגלה ✓",
+    contactWhatsApp: "ל-WhatsApp",
+    contactCall: "התקשרו עכשיו",
   },
   booking: {
     badge: "// הזמנת סשן",

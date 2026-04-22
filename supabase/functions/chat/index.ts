@@ -22,6 +22,29 @@ const STATION_LABELS: Record<string, string> = {
   wheelie: "Wheelie",
 };
 
+const CONTACT_KEYWORDS = [
+  "צור קשר",
+  "יצירת קשר",
+  "לתקשר",
+  "תקשורת",
+  "טלפון",
+  "להתקשר",
+  "להתקשר אליכם",
+  "ווטסאפ",
+  "וואטסאפ",
+  "whatsapp",
+  "call",
+  "phone",
+  "contact",
+  "reach",
+  "talk to you",
+];
+
+const shouldShowContactActions = (userText: string, assistantText: string) => {
+  const normalized = `${userText} ${assistantText}`.toLowerCase();
+  return CONTACT_KEYWORDS.some((keyword) => normalized.includes(keyword.toLowerCase()));
+};
+
 const todayIsraelDate = () => {
   // Use Asia/Jerusalem to keep "today" consistent with the business
   const now = new Date();
@@ -491,6 +514,8 @@ Deno.serve(async (req) => {
       }
 
       const finalText = msg?.content ?? "";
+      const lastUserText = typeof lastUser?.content === "string" ? lastUser.content : "";
+      const showContactActions = shouldShowContactActions(lastUserText, finalText);
       if (convId && finalText) {
         await supabase.from("chat_messages").insert({
           conversation_id: convId,
@@ -508,6 +533,7 @@ Deno.serve(async (req) => {
           content: finalText,
           conversationId: convId,
           suggestion: cartSuggestion,
+          showContactActions,
         }),
         {
           headers: { ...corsHeaders, "Content-Type": "application/json" },

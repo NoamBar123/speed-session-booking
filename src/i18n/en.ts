@@ -174,6 +174,8 @@ export const en: Translation = {
     sendFailed: "Couldn't send message",
     connection: "Connection issue — try again",
     addedToast: "Added to cart ✓",
+    contactWhatsApp: "Open WhatsApp",
+    contactCall: "Call now",
   },
   booking: {
     badge: "// Book a Session",
