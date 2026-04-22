@@ -4,7 +4,6 @@ import { MessageCircle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -36,7 +35,6 @@ const WhatsAppFloat = () => {
           <AlertDialogDescription>{t("chat.whatsappPromptDesc")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("chat.whatsappPromptStay")}</AlertDialogCancel>
           <AlertDialogAction
             type="button"
             onClick={() => {
