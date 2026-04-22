@@ -106,6 +106,12 @@ const ChatBot = () => {
     if (open) setTimeout(() => inputRef.current?.focus(), 100);
   }, [open]);
 
+  useEffect(() => {
+    const handleOpenChat = () => setOpen(true);
+    window.addEventListener("drs-open-chat", handleOpenChat);
+    return () => window.removeEventListener("drs-open-chat", handleOpenChat);
+  }, []);
+
   const sendText = async (text: string) => {
     if (!text || loading) return;
     setInput("");

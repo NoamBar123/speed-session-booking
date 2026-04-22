@@ -180,6 +180,7 @@ export const en: Translation = {
     whatsappPromptDesc: "In most cases, you can get a quick answer here about pricing, hours, availability, and events before moving to WhatsApp.",
     whatsappPromptStay: "Stay in chat",
     whatsappPromptContinue: "Continue to WhatsApp",
+    whatsappPromptOpenChat: "Open the chat",
   },
   booking: {
     badge: "// Book a Session",
