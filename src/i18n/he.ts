@@ -174,6 +174,10 @@ export const he = {
     addedToast: "נוסף לעגלה ✓",
     contactWhatsApp: "ל-WhatsApp",
     contactCall: "התקשרו עכשיו",
+    whatsappPromptTitle: "רוצים לנסות קודם בצ'אט?",
+    whatsappPromptDesc: "ברוב המקרים אפשר לקבל כאן תשובה מהירה על מחירים, שעות, זמינות ואירועים לפני שעוברים ל-WhatsApp.",
+    whatsappPromptStay: "להישאר בצ'אט",
+    whatsappPromptContinue: "להמשיך ל-WhatsApp",
   },
   booking: {
     badge: "// הזמנת סשן",
