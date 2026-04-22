@@ -264,6 +264,7 @@ export const en: Translation = {
     password: "Password",
     submitLogin: "Log in",
     submitSignup: "Sign up",
+    rememberMe: "Remember me",
     newsletterTitle: "Get exclusive updates and discounts",
     newsletterDesc: "Join the DRS club and be the first to know about deals, events and updates. Unsubscribe anytime.",
     signupSuccess: "Signed up! Welcome 🏁",

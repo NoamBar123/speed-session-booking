@@ -16,15 +16,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const shouldKeepSession = () => localStorage.getItem("drs-remember-me") !== "false";
+    const hasActiveBrowserSession = () => sessionStorage.getItem("drs-session-active") === "true";
+
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       setUser(s?.user ?? null);
+
+      if (s?.user) {
+        if (shouldKeepSession()) {
+          sessionStorage.removeItem("drs-session-active");
+        } else {
+          sessionStorage.setItem("drs-session-active", "true");
+        }
+      } else {
+        sessionStorage.removeItem("drs-session-active");
+      }
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
+
+    supabase.auth.getSession().then(async ({ data }) => {
+      const existingSession = data.session;
+
+      if (existingSession && !shouldKeepSession() && !hasActiveBrowserSession()) {
+        await supabase.auth.signOut();
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
+      setSession(existingSession);
+      setUser(existingSession?.user ?? null);
       setLoading(false);
     });
+
     return () => sub.subscription.unsubscribe();
   }, []);
 
