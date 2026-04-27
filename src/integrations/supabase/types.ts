@@ -765,6 +765,12 @@ export type Database = {
           role: string
         }[]
       }
+      get_payment_status: {
+        Args: { p_checkout_id: string }
+        Returns: {
+          paid: boolean
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
