@@ -713,10 +713,64 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      booked_slots_public: {
+        Row: {
+          id: string | null
+          payment_status: string | null
+          session_date: string | null
+          session_time: string | null
+          station_index: number | null
+          station_type: string | null
+          status: string | null
+        }
+        Insert: {
+          id?: string | null
+          payment_status?: string | null
+          session_date?: string | null
+          session_time?: string | null
+          station_index?: number | null
+          station_type?: string | null
+          status?: string | null
+        }
+        Update: {
+          id?: string | null
+          payment_status?: string | null
+          session_date?: string | null
+          session_time?: string | null
+          station_index?: number | null
+          station_type?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      get_booked_slots: {
+        Args: { p_date: string }
+        Returns: {
+          payment_status: string
+          session_date: string
+          session_time: string
+          station_index: number
+          station_type: string
+          status: string
+        }[]
+      }
+      get_chat_messages_by_session: {
+        Args: { p_session_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+        }[]
+      }
+      get_payment_status: {
+        Args: { p_checkout_id: string }
+        Returns: {
+          paid: boolean
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

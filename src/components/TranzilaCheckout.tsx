@@ -92,14 +92,12 @@ const SecureCheckout = ({
         clearInterval(interval);
         return;
       }
-      const { data, error } = await supabase
-        .from("bookings")
-        .select("id")
-        .eq("checkout_id", checkoutId)
-        .eq("payment_status", "paid")
-        .limit(1);
+      const { data, error } = await supabase.rpc("get_payment_status", {
+        p_checkout_id: checkoutId,
+      });
       if (error) return;
-      if (data && data.length > 0) {
+      const paid = Array.isArray(data) ? data[0]?.paid : (data as any)?.paid;
+      if (paid) {
         clearInterval(interval);
         if (!cancelled) onPaid();
       }
