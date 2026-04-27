@@ -19,36 +19,51 @@ import GiftCardsTab from "@/components/admin/GiftCardsTab";
 const PASSWORD_KEY = "drs_admin_pwd";
 
 const Admin = () => {
+  // We do NOT trust any local state for auth — every render checks the password
+  // against the server. The `authed` flag is only a UI hint that we got a 200
+  // back at least once; every API call re-validates server-side anyway.
   const [password, setPassword] = useState<string>(() => sessionStorage.getItem(PASSWORD_KEY) ?? "");
   const [authed, setAuthed] = useState<boolean>(false);
   const [pwInput, setPwInput] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [tab, setTab] = useState("bookings");
 
+  // Verify the stored password on mount AND whenever it changes.
   useEffect(() => {
-    if (!password) return;
+    if (!password) {
+      setAuthed(false);
+      return;
+    }
     setVerifying(true);
+    setAuthed(false); // reset until server confirms
+    let cancelled = false;
     (async () => {
       try {
         await adminCall(password, "stats.overview");
-        setAuthed(true);
+        if (!cancelled) setAuthed(true);
       } catch (e: any) {
-        if (e.code === "UNAUTHORIZED") {
-          sessionStorage.removeItem(PASSWORD_KEY);
-          setPassword("");
-          toast.error("סיסמה שגויה");
-        }
+        if (cancelled) return;
+        sessionStorage.removeItem(PASSWORD_KEY);
+        setPassword("");
+        setAuthed(false);
+        if (e.code === "UNAUTHORIZED") toast.error("סיסמה שגויה");
+        else toast.error(e.message || "שגיאת אימות");
       } finally {
-        setVerifying(false);
+        if (!cancelled) setVerifying(false);
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [password]);
 
   const submitPassword = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pwInput.trim()) return;
-    sessionStorage.setItem(PASSWORD_KEY, pwInput.trim());
-    setPassword(pwInput.trim());
+    const pw = pwInput.trim();
+    if (!pw) return;
+    sessionStorage.setItem(PASSWORD_KEY, pw);
+    setPassword(pw);
+    setPwInput("");
   };
 
   const logout = () => {
