@@ -14,10 +14,13 @@ const json = (b: unknown, s = 200) =>
   });
 
 const generateCode = (): string => {
-  // Format: GIFT-XXXX-XXXX (no ambiguous chars)
+  // Format: GIFT-XXXX-XXXX (no ambiguous chars). CSPRNG via crypto.getRandomValues.
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const part = (n: number) =>
-    Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  const part = (n: number) => {
+    const buf = new Uint32Array(n);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, (v) => chars[v % chars.length]).join("");
+  };
   return `GIFT-${part(4)}-${part(4)}`;
 };
 
