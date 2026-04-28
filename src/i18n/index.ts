@@ -19,7 +19,7 @@ i18n
     supportedLngs: SUPPORTED_LANGS as unknown as string[],
     interpolation: { escapeValue: false },
     detection: {
-      order: ["localStorage", "navigator"],
+      order: ["localStorage"],
       lookupLocalStorage: "drs_lang",
       caches: ["localStorage"],
     },
