@@ -21,8 +21,29 @@ const json = (b: unknown, s = 200) =>
 
 const FROM_EMAIL = Deno.env.get("NEWSLETTER_FROM_EMAIL") || "DRS Simulators <onboarding@resend.dev>";
 
-const encodeUnsubToken = (email: string) =>
-  btoa(email).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64url = (bytes: Uint8Array) => {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+// Sign the (lowercased) email with HMAC-SHA256 so unsubscribe tokens cannot be forged.
+const signUnsubToken = async (email: string): Promise<string> => {
+  const secret = Deno.env.get("NEWSLETTER_UNSUB_SECRET");
+  if (!secret) throw new Error("NEWSLETTER_UNSUB_SECRET not configured");
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const lower = email.toLowerCase();
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(lower)));
+  // Token format: base64url(email) + "." + base64url(sig)
+  return `${b64url(enc.encode(lower))}.${b64url(sig)}`;
+};
 
 const buildHtml = (
   bodyHtml: string,
@@ -103,7 +124,7 @@ async function sendCampaign(
 
   // Send sequentially with a tiny delay to respect rate limits
   for (const sub of subscribers ?? []) {
-    const unsubUrl = `${supabaseUrl}/functions/v1/newsletter-unsubscribe?token=${encodeUnsubToken(sub.email)}`;
+    const unsubUrl = `${supabaseUrl}/functions/v1/newsletter-unsubscribe?token=${await signUnsubToken(sub.email)}`;
     const html = buildHtml(campaign.body_html, unsubUrl, sub.email);
     try {
       const resp = await fetch("https://api.resend.com/emails", {
