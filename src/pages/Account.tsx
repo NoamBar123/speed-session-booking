@@ -41,8 +41,10 @@ const Account = () => {
   }, [user]);
 
   const cancel = async (id: string) => {
-    const { error } = await supabase.from("bookings").delete().eq("id", id);
-    if (error) {
+    const { data, error } = await supabase.functions.invoke("cancel-booking", {
+      body: { booking_id: id },
+    });
+    if (error || (data as any)?.error) {
       toast.error(t("account.cancelError"));
       return;
     }
