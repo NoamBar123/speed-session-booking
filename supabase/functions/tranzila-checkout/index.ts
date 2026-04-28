@@ -12,7 +12,8 @@ interface CheckoutItem {
   date: string;
   time: string;
   stationType: string;
-  price: number;
+  // Note: any client-supplied price is IGNORED. Server is the source of truth.
+  price?: number;
 }
 
 const STATION_CAPACITY: Record<string, number> = {
@@ -21,6 +22,13 @@ const STATION_CAPACITY: Record<string, number> = {
   motogp: 2,
   flight: 2,
   wheelie: 1,
+};
+
+// Hardcoded server-side prices for special stations.
+// All other station types use site_settings.session_price_ils.
+const STATION_PRICE_OVERRIDES: Record<string, number> = {
+  flight: 250,
+  wheelie: 80,
 };
 
 const getRelatedStationTypes = (stationType: string) => {
