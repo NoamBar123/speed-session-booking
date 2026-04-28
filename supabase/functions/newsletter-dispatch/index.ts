@@ -124,7 +124,7 @@ async function sendCampaign(
 
   // Send sequentially with a tiny delay to respect rate limits
   for (const sub of subscribers ?? []) {
-    const unsubUrl = `${supabaseUrl}/functions/v1/newsletter-unsubscribe?token=${encodeUnsubToken(sub.email)}`;
+    const unsubUrl = `${supabaseUrl}/functions/v1/newsletter-unsubscribe?token=${await signUnsubToken(sub.email)}`;
     const html = buildHtml(campaign.body_html, unsubUrl, sub.email);
     try {
       const resp = await fetch("https://api.resend.com/emails", {
