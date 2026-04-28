@@ -530,8 +530,11 @@ Deno.serve(async (req) => {
         }
 
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        const part = (n: number) =>
-          Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+        const part = (n: number) => {
+          const buf = new Uint32Array(n);
+          crypto.getRandomValues(buf);
+          return Array.from(buf, (v) => chars[v % chars.length]).join("");
+        };
         const code = `GIFT-${part(4)}-${part(4)}`;
 
         const expiresAt = new Date();
