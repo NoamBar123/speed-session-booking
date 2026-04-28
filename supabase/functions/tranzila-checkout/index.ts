@@ -12,7 +12,8 @@ interface CheckoutItem {
   date: string;
   time: string;
   stationType: string;
-  price: number;
+  // Note: any client-supplied price is IGNORED. Server is the source of truth.
+  price?: number;
 }
 
 const STATION_CAPACITY: Record<string, number> = {
@@ -21,6 +22,13 @@ const STATION_CAPACITY: Record<string, number> = {
   motogp: 2,
   flight: 2,
   wheelie: 1,
+};
+
+// Hardcoded server-side prices for special stations.
+// All other station types use site_settings.session_price_ils.
+const STATION_PRICE_OVERRIDES: Record<string, number> = {
+  flight: 250,
+  wheelie: 80,
 };
 
 const getRelatedStationTypes = (stationType: string) => {
@@ -64,12 +72,34 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // ===== AUTHORITATIVE PRICING =====
+    // Fetch base session price from site_settings.
+    // Client-supplied prices are IGNORED to prevent manipulation.
+    const { data: priceSetting } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "session_price_ils")
+      .maybeSingle();
+    const basePriceRaw = priceSetting?.value;
+    const basePrice = typeof basePriceRaw === "number"
+      ? basePriceRaw
+      : Number(basePriceRaw);
+    if (!Number.isFinite(basePrice) || basePrice <= 0) {
+      console.error("[tranzila-checkout] invalid session_price_ils:", basePriceRaw);
+      return new Response(JSON.stringify({ error: "pricing not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const priceFor = (stationType: string): number =>
+      STATION_PRICE_OVERRIDES[stationType] ?? Math.round(basePrice);
+
     // Group requested items by slot and assign station_index
     const slotCounts = new Map<string, number>();
-    const itemsWithIndex: Array<CheckoutItem & { station_index: number }> = [];
+    const itemsWithIndex: Array<CheckoutItem & { station_index: number; price: number }> = [];
     let baseTotal = 0;
     for (const it of items as CheckoutItem[]) {
-      if (!it?.date || !it?.time || !it?.stationType || typeof it?.price !== "number") {
+      if (!it?.date || !it?.time || !it?.stationType) {
         return new Response(JSON.stringify({ error: "invalid item" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -92,8 +122,10 @@ Deno.serve(async (req) => {
         });
       }
       slotCounts.set(slotKey, station_index);
-      itemsWithIndex.push({ ...it, station_index });
-      baseTotal += it.price;
+      // Server is the source of truth for price.
+      const serverPrice = priceFor(it.stationType);
+      itemsWithIndex.push({ ...it, station_index, price: serverPrice });
+      baseTotal += serverPrice;
     }
 
     const slotKeys = Array.from(slotCounts.keys());
